@@ -2,7 +2,6 @@ package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,15 +19,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Gavel
-import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -36,14 +35,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.model.ParaguayanLegalCatalog
 import com.example.data.model.PortalResource
-
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.StarBorder
-import androidx.compose.material3.IconButton
-import androidx.compose.ui.graphics.Color
+import com.example.ui.components.LexiaEyebrowHeader
+import com.example.ui.components.LexiaPageVisualBanner
+import com.example.ui.components.LexiaSectionHeader
+import com.example.ui.components.LexiaSurfaceCard
+import com.example.ui.components.LexiaTagPill
+import com.example.ui.components.LexiaTagTone
+import com.example.ui.theme.LexiaTheme
+import com.example.ui.theme.PlayfairDisplayFamily
 
 @Composable
 fun NormativaScreen(
@@ -53,30 +58,30 @@ fun NormativaScreen(
     onOpenPortal: (PortalResource) -> Unit,
     onAskInChat: (String, String) -> Unit
 ) {
+    val colors = LexiaTheme.colors
+
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.bg),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = "Legislación Paraguaya (BACN)",
-                    style = MaterialTheme.typography.headlineSmall
-                )
-                Text(
-                    text = "Biblioteca y Archivo Central del Congreso Nacional. Abre cualquier portal para leer leyes vigentes o guarda enlaces en Favoritos.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            LexiaPageVisualBanner(
+                imageRes = R.drawable.visual_estrategia_legal,
+                eyebrow = "CONGRESO NACIONAL · BACN",
+                headline = "Legislación Paraguaya (BACN)",
+                subtitle = "Biblioteca y Archivo Central con consulta asistida por IA",
+                height = 144.dp
+            )
         }
 
         items(ParaguayanLegalCatalog.bacnPortals, key = { it.id }) { portal ->
             val isFav = favoriteUrls.any { it.equals(portal.url, ignoreCase = true) }
             PortalCard(
                 portal = portal,
-                icon = Icons.Filled.MenuBook,
+                icon = Icons.AutoMirrored.Filled.MenuBook,
                 isFavorite = isFav,
                 onToggleFavorite = {
                     onToggleFavorite(portal.title, portal.url, portal.badge, "BACN")
@@ -86,27 +91,20 @@ fun NormativaScreen(
         }
 
         item {
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = "Leyes BACN para guardar como favorito",
-                style = MaterialTheme.typography.titleMedium
-            )
-            Text(
-                text = "Toca la estrella para fijar una ley específica de la BACN en tu perfil y en Inicio.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            Spacer(modifier = Modifier.height(4.dp))
+            LexiaEyebrowHeader(
+                eyebrow = "MARCADORES NORMATIVOS",
+                title = "Leyes BACN para guardar como favorito",
+                subtitle = "Toca la estrella para fijar una ley específica de la BACN en tu perfil y en Inicio."
             )
         }
 
         items(ParaguayanLegalCatalog.bacnDirectLinks, key = { it.id }) { link ->
             val isFav = favoriteUrls.any { it.equals(link.url, ignoreCase = true) }
-            Card(
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
+            LexiaSurfaceCard(
+                onClick = { onOpenUrl(link.url, link.title) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { onOpenUrl(link.url, link.title) }
                     .testTag("bacn_direct_${link.id}")
             ) {
                 Row(
@@ -114,23 +112,21 @@ fun NormativaScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            shape = RoundedCornerShape(6.dp)
-                        ) {
-                            Text(
-                                text = link.lawCodeOrArticle,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(text = link.title, style = MaterialTheme.typography.titleSmall)
+                        LexiaTagPill(
+                            text = link.lawCodeOrArticle,
+                            tone = LexiaTagTone.GOLD
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = link.title,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = colors.heading
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = link.description,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = colors.muted
                         )
                     }
                     IconButton(
@@ -142,7 +138,7 @@ fun NormativaScreen(
                         Icon(
                             imageVector = if (isFav) Icons.Filled.Star else Icons.Outlined.StarBorder,
                             contentDescription = if (isFav) "Quitar de favoritos" else "Guardar como favorito",
-                            tint = if (isFav) Color(0xFFD97706) else MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = if (isFav) colors.gold else colors.muted
                         )
                     }
                 }
@@ -150,11 +146,8 @@ fun NormativaScreen(
         }
 
         item {
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = "Consultas rápidas por código paraguayo",
-                style = MaterialTheme.typography.titleMedium
-            )
+            Spacer(modifier = Modifier.height(4.dp))
+            LexiaSectionHeader(title = "Consultas rápidas por código paraguayo")
         }
 
         item {
@@ -166,47 +159,54 @@ fun NormativaScreen(
             )
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 codes.forEachIndexed { idx, (label, prompt) ->
-                    Card(
-                        shape = RoundedCornerShape(14.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
+                    LexiaSurfaceCard(
+                        onClick = { onAskInChat(prompt, "BACN") },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onAskInChat(prompt, "BACN") }
                             .testTag("bacn_code_prompt_$idx")
                     ) {
                         Row(
                             modifier = Modifier.padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.AutoAwesome,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.secondary,
-                                modifier = Modifier.size(20.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(colors.metricIconBg),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.AutoAwesome,
+                                    contentDescription = null,
+                                    tint = colors.eyebrowGold,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = label,
-                                    style = MaterialTheme.typography.titleSmall
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = colors.heading
                                 )
                                 Text(
-                                    text = "Consultar síntesis jurídica con Gemini",
+                                    text = "Consultar síntesis jurídica con IA",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = colors.muted
                                 )
                             }
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                 contentDescription = "Consultar",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                tint = colors.muted
                             )
                         }
                     }
                 }
             }
         }
+        item { Spacer(modifier = Modifier.height(16.dp)) }
     }
 }
 
@@ -214,23 +214,22 @@ fun NormativaScreen(
 fun GestionJudicialScreen(
     onOpenPortal: (PortalResource) -> Unit
 ) {
+    val colors = LexiaTheme.colors
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.bg),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = "Gestión Judicial (PJ / CSJ)",
-                    style = MaterialTheme.typography.headlineSmall
-                )
-                Text(
-                    text = "Acceso oficial al Poder Judicial, Ingresos Judiciales, Jurisprudencia e Ingreso Abogados de la Corte Suprema de Justicia con Consulta Rápida con IA.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            LexiaPageVisualBanner(
+                imageRes = R.drawable.visual_portales_oficiales,
+                eyebrow = "PODER JUDICIAL & CORTE SUPREMA",
+                headline = "Gestión Judicial (PJ / CSJ)",
+                subtitle = "Ingresos judiciales, jurisprudencia y Consulta Rápida IA",
+                height = 148.dp
+            )
         }
 
         items(ParaguayanLegalCatalog.csjPortals, key = { it.id }) { portal ->
@@ -240,6 +239,7 @@ fun GestionJudicialScreen(
                 onClick = { onOpenPortal(portal) }
             )
         }
+        item { Spacer(modifier = Modifier.height(16.dp)) }
     }
 }
 
@@ -251,37 +251,15 @@ private fun PortalCard(
     onToggleFavorite: (() -> Unit)? = null,
     onClick: () -> Unit
 ) {
-    Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (portal.isHighlighted) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                MaterialTheme.colorScheme.surface
-            }
-        ),
-        border = if (portal.isHighlighted) {
-            null
-        } else {
-            BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f))
-        },
-        elevation = CardDefaults.cardElevation(defaultElevation = if (portal.isHighlighted) 3.dp else 1.dp),
+    val colors = LexiaTheme.colors
+    LexiaSurfaceCard(
+        onClick = onClick,
+        containerColor = if (portal.isHighlighted) colors.softSurface else colors.card,
+        borderColor = if (portal.isHighlighted) colors.gold.copy(alpha = 0.72f) else colors.line,
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
             .testTag("portal_card_${portal.id}")
     ) {
-        val primaryContentColor = if (portal.isHighlighted) {
-            MaterialTheme.colorScheme.onPrimaryContainer
-        } else {
-            MaterialTheme.colorScheme.onSurface
-        }
-        val secondaryContentColor = if (portal.isHighlighted) {
-            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.82f)
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        }
-
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -292,54 +270,35 @@ private fun PortalCard(
                 modifier = Modifier
                     .size(46.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(
-                        if (portal.isHighlighted) {
-                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.22f)
-                        } else {
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
-                        }
-                    ),
+                    .background(if (portal.isHighlighted) colors.tagGoldBg else colors.metricIconBg),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = if (portal.isHighlighted) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(24.dp)
+                    tint = if (portal.isHighlighted) colors.eyebrowGold else colors.metricIconInk,
+                    modifier = Modifier.size(23.dp)
                 )
             }
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Surface(
-                    color = if (portal.isHighlighted) {
-                        MaterialTheme.colorScheme.secondary
-                    } else {
-                        MaterialTheme.colorScheme.secondaryContainer
-                    },
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Text(
-                        text = portal.badge,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (portal.isHighlighted) {
-                            MaterialTheme.colorScheme.onSecondary
-                        } else {
-                            MaterialTheme.colorScheme.onSecondaryContainer
-                        },
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                    )
-                }
+                LexiaTagPill(
+                    text = portal.badge,
+                    tone = if (portal.isHighlighted) LexiaTagTone.GOLD else LexiaTagTone.NEUTRAL
+                )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = portal.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = primaryContentColor
+                    fontFamily = PlayfairDisplayFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 16.sp,
+                    color = colors.heading
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = portal.subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = secondaryContentColor
+                    color = colors.muted
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
@@ -348,14 +307,14 @@ private fun PortalCard(
                     Icon(
                         imageVector = if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
                         contentDescription = if (isFavorite) "Quitar de favoritos" else "Guardar como favorito",
-                        tint = if (isFavorite) Color(0xFFD97706) else primaryContentColor
+                        tint = if (isFavorite) colors.gold else colors.muted
                     )
                 }
             }
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                 contentDescription = "Abrir ${portal.title}",
-                tint = primaryContentColor
+                tint = colors.eyebrowGold
             )
         }
     }

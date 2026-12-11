@@ -10,6 +10,7 @@ import com.example.R
 
 val PlayfairDisplayFamily = FontFamily(
     Font(R.font.playfair_display, FontWeight.Normal),
+    Font(R.font.playfair_display, FontWeight.Medium),
     Font(R.font.playfair_display, FontWeight.SemiBold),
     Font(R.font.playfair_display, FontWeight.Bold)
 )
@@ -21,17 +22,32 @@ val PlusJakartaSansFamily = FontFamily(
     Font(R.font.plus_jakarta_sans, FontWeight.Bold)
 )
 
+val LexiaEyebrowStyle = TextStyle(
+    fontFamily = PlusJakartaSansFamily,
+    fontWeight = FontWeight.Bold,
+    fontSize = 10.sp,
+    lineHeight = 14.sp,
+    letterSpacing = 2.2.sp
+)
+
+val LexiaMetricNumberStyle = TextStyle(
+    fontFamily = PlayfairDisplayFamily,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 28.sp,
+    lineHeight = 32.sp
+)
+
 val LexIATypography = Typography(
     displaySmall = TextStyle(
         fontFamily = PlayfairDisplayFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 32.sp,
-        lineHeight = 40.sp,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 31.sp,
+        lineHeight = 37.sp,
         letterSpacing = (-0.25).sp
     ),
     headlineMedium = TextStyle(
         fontFamily = PlayfairDisplayFamily,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 26.sp,
         lineHeight = 32.sp
     ),
@@ -50,8 +66,8 @@ val LexIATypography = Typography(
     titleMedium = TextStyle(
         fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 16.sp,
-        lineHeight = 22.sp,
+        fontSize = 15.sp,
+        lineHeight = 21.sp,
         letterSpacing = 0.1.sp
     ),
     titleSmall = TextStyle(
@@ -69,31 +85,31 @@ val LexIATypography = Typography(
     bodyMedium = TextStyle(
         fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 14.sp,
+        fontSize = 13.5.sp,
         lineHeight = 20.sp
     ),
     bodySmall = TextStyle(
         fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 12.sp,
-        lineHeight = 16.sp
+        lineHeight = 17.sp
     ),
     labelLarge = TextStyle(
         fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 14.sp,
-        lineHeight = 20.sp
+        fontSize = 13.5.sp,
+        lineHeight = 18.sp
     ),
     labelMedium = TextStyle(
         fontFamily = PlusJakartaSansFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 12.sp,
-        lineHeight = 16.sp
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 11.5.sp,
+        lineHeight = 15.sp
     ),
     labelSmall = TextStyle(
         fontFamily = PlusJakartaSansFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 10.5.sp,
         lineHeight = 14.sp
     )
 )

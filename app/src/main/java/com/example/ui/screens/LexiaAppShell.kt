@@ -109,6 +109,8 @@ fun AppNavigation(auth: FirebaseAuth = Firebase.auth) {
 
                 else -> {
                     AuthScreen(
+                        isDarkTheme = isDarkTheme,
+                        onToggleDarkTheme = { isDarkTheme = !isDarkTheme },
                         onAuthSuccess = {
                             isGuestMode = false
                             currentUser = auth.currentUser

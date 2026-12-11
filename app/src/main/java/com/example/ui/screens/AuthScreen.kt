@@ -28,6 +28,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PersonOutline
@@ -80,23 +82,21 @@ import com.example.R
 import com.example.data.firebase.attemptAutoSignIn
 import com.example.data.firebase.onGoogleSignInClicked
 import com.example.data.model.AdminConfig
-
-private val AuthBgTop = Color(0xFF0A172A)
-private val AuthBgBottom = Color(0xFF0F1E34)
-private val AuthCardBg = Color(0xFF17253B)
-private val AuthCardBorder = Color(0xFF283952)
-private val AuthInputBorder = Color(0xFF475871)
-private val AuthMutedText = Color(0xFF91A1B7)
-private val AuthFieldBg = Color(0xFF1A2940)
+import com.example.ui.theme.LexiaEyebrowStyle
+import com.example.ui.theme.LexiaTheme
+import com.example.ui.theme.PlayfairDisplayFamily
 
 @Composable
 fun AuthScreen(
+    isDarkTheme: Boolean = false,
+    onToggleDarkTheme: () -> Unit = {},
     onAuthSuccess: () -> Unit,
     onEnterGuestMode: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
+    val colors = LexiaTheme.colors
 
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -170,31 +170,51 @@ fun AuthScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(colors = listOf(AuthBgTop, AuthBgBottom))
-            )
+            .background(colors.bg)
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 20.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Column(
                 modifier = Modifier.widthIn(max = 460.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = colors.card,
+                        border = BorderStroke(1.dp, colors.line)
+                    ) {
+                        IconButton(
+                            onClick = onToggleDarkTheme,
+                            modifier = Modifier
+                                .size(44.dp)
+                                .testTag("auth_theme_toggle_button")
+                        ) {
+                            Icon(
+                                imageVector = if (isDarkTheme) Icons.Default.LightMode else Icons.Default.DarkMode,
+                                contentDescription = if (isDarkTheme) "Cambiar a modo claro" else "Cambiar a modo oscuro",
+                                tint = colors.ink
+                            )
+                        }
+                    }
+                }
 
-                // Emblem Seal Logo matching the visual design
+                // Emblem Seal Logo with gold corporate ring
                 Surface(
                     shape = CircleShape,
-                    color = Color(0xFF0A1626),
-                    border = BorderStroke(1.5.dp, Color(0xFF90A2B9)),
-                    shadowElevation = 8.dp,
-                    modifier = Modifier.size(92.dp)
+                    color = if (colors.isDark) Color(0xFF0A1626) else Color(0xFF292722),
+                    border = BorderStroke(1.5.dp, colors.gold),
+                    shadowElevation = 6.dp,
+                    modifier = Modifier.size(86.dp)
                 ) {
                     Image(
                         painter = painterResource(id = R.drawable.logo_lexiaparaguay_seal),
@@ -206,50 +226,50 @@ fun AuthScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
                     text = "LexIAParaguay",
-                    color = Color.White,
-                    fontSize = 23.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontFamily = PlayfairDisplayFamily,
+                    color = colors.heading,
+                    fontSize = 25.sp,
+                    fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "ASISTENTE JURÍDICO PARAGUAYO",
-                    color = AuthMutedText,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
-                    letterSpacing = 1.6.sp,
+                    text = "ESTUDIO JURÍDICO CORPORATIVO · PARAGUAY",
+                    style = LexiaEyebrowStyle,
+                    color = colors.eyebrowGold,
                     textAlign = TextAlign.Center
                 )
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(18.dp))
 
                 Text(
                     text = "Iniciar sesión",
-                    color = Color.White,
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontFamily = PlayfairDisplayFamily,
+                    color = colors.heading,
+                    fontSize = 27.sp,
+                    fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "Accedé a tu panel jurídico",
-                    color = AuthMutedText,
+                    color = colors.muted,
                     fontSize = 14.sp,
                     textAlign = TextAlign.Center
                 )
 
-                Spacer(modifier = Modifier.height(22.dp))
+                Spacer(modifier = Modifier.height(18.dp))
 
-                // Login Card matching screenshot
+                // Login Card matching HTML card tokens in Light and Dark mode
                 Surface(
-                    color = AuthCardBg,
-                    shape = RoundedCornerShape(22.dp),
-                    border = BorderStroke(1.dp, AuthCardBorder),
-                    tonalElevation = 4.dp,
+                    color = colors.card,
+                    shape = RoundedCornerShape(18.dp),
+                    border = BorderStroke(1.dp, colors.line),
+                    shadowElevation = if (colors.isDark) 4.dp else 2.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -259,9 +279,9 @@ fun AuthScreen(
                     ) {
                         Text(
                             text = "Correo electrónico",
-                            color = Color.White,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold
+                            color = colors.fieldLabel,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         OutlinedTextField(
@@ -273,15 +293,15 @@ fun AuthScreen(
                             placeholder = {
                                 Text(
                                     text = "usted@estudio.com.py",
-                                    color = AuthMutedText.copy(alpha = 0.7f),
-                                    fontSize = 15.sp
+                                    color = colors.muted.copy(alpha = 0.72f),
+                                    fontSize = 14.sp
                                 )
                             },
                             leadingIcon = {
                                 Icon(
                                     imageVector = Icons.Outlined.Email,
                                     contentDescription = null,
-                                    tint = AuthMutedText
+                                    tint = colors.muted
                                 )
                             },
                             singleLine = true,
@@ -289,15 +309,15 @@ fun AuthScreen(
                                 keyboardType = KeyboardType.Email,
                                 imeAction = ImeAction.Next
                             ),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = Color.White,
-                                unfocusedTextColor = Color.White,
-                                focusedContainerColor = AuthFieldBg,
-                                unfocusedContainerColor = AuthFieldBg,
-                                focusedBorderColor = Color(0xFF8AA4C8),
-                                unfocusedBorderColor = AuthInputBorder,
-                                cursorColor = Color.White
+                                focusedTextColor = colors.ink,
+                                unfocusedTextColor = colors.ink,
+                                focusedContainerColor = colors.inputBg,
+                                unfocusedContainerColor = colors.inputBg,
+                                focusedBorderColor = colors.gold,
+                                unfocusedBorderColor = colors.inputBorder,
+                                cursorColor = colors.ink
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -313,15 +333,15 @@ fun AuthScreen(
                         ) {
                             Text(
                                 text = "Contraseña",
-                                color = Color.White,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold
+                                color = colors.fieldLabel,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
                             )
                             Text(
                                 text = "¿Olvidó su contraseña?",
-                                color = AuthMutedText,
+                                color = colors.eyebrowGold,
                                 fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
+                                fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier
                                     .clickable { showForgotDialog = true }
                                     .padding(vertical = 4.dp)
@@ -338,15 +358,15 @@ fun AuthScreen(
                             placeholder = {
                                 Text(
                                     text = "••••••••",
-                                    color = AuthMutedText.copy(alpha = 0.7f),
-                                    fontSize = 16.sp
+                                    color = colors.muted.copy(alpha = 0.72f),
+                                    fontSize = 15.sp
                                 )
                             },
                             leadingIcon = {
                                 Icon(
                                     imageVector = Icons.Outlined.Lock,
                                     contentDescription = null,
-                                    tint = AuthMutedText
+                                    tint = colors.muted
                                 )
                             },
                             trailingIcon = {
@@ -358,7 +378,7 @@ fun AuthScreen(
                                             Icons.Outlined.Visibility
                                         },
                                         contentDescription = "Mostrar u ocultar contraseña",
-                                        tint = AuthMutedText
+                                        tint = colors.muted
                                     )
                                 }
                             },
@@ -373,15 +393,15 @@ fun AuthScreen(
                                 imeAction = ImeAction.Done
                             ),
                             keyboardActions = KeyboardActions(onDone = { submitEmailForm() }),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = Color.White,
-                                unfocusedTextColor = Color.White,
-                                focusedContainerColor = AuthFieldBg,
-                                unfocusedContainerColor = AuthFieldBg,
-                                focusedBorderColor = Color(0xFF8AA4C8),
-                                unfocusedBorderColor = AuthInputBorder,
-                                cursorColor = Color.White
+                                focusedTextColor = colors.ink,
+                                unfocusedTextColor = colors.ink,
+                                focusedContainerColor = colors.inputBg,
+                                unfocusedContainerColor = colors.inputBg,
+                                focusedBorderColor = colors.gold,
+                                unfocusedBorderColor = colors.inputBorder,
+                                cursorColor = colors.ink
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -392,7 +412,7 @@ fun AuthScreen(
                             Spacer(modifier = Modifier.height(10.dp))
                             Text(
                                 text = infoMessage!!,
-                                color = Color(0xFF93C5FD),
+                                color = colors.eyebrowGold,
                                 fontSize = 12.sp
                             )
                         }
@@ -400,14 +420,14 @@ fun AuthScreen(
                         if (errorMessage != null) {
                             Spacer(modifier = Modifier.height(12.dp))
                             Surface(
-                                color = Color(0xFF451A22),
+                                color = colors.tagRedBg,
                                 shape = RoundedCornerShape(10.dp),
-                                border = BorderStroke(1.dp, Color(0xFFEF4444).copy(alpha = 0.6f)),
+                                border = BorderStroke(1.dp, colors.tagRedInk.copy(alpha = 0.45f)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
                                     text = errorMessage!!,
-                                    color = Color(0xFFFECACA),
+                                    color = colors.tagRedInk,
                                     fontSize = 12.sp,
                                     modifier = Modifier.padding(10.dp)
                                 )
@@ -416,39 +436,59 @@ fun AuthScreen(
 
                         Spacer(modifier = Modifier.height(18.dp))
 
-                        Button(
-                            onClick = { submitEmailForm() },
-                            enabled = !isLoading && !isCheckingSilent,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color.White,
-                                contentColor = Color(0xFF0B172A),
-                                disabledContainerColor = Color.White.copy(alpha = 0.7f),
-                                disabledContentColor = Color(0xFF0B172A)
-                            ),
-                            shape = RoundedCornerShape(14.dp),
+                        // Primary Button matching HTML: Light=#292722/#F7F1E7, Dark=Silver gradient/#0B2350
+                        val primaryShape = RoundedCornerShape(12.dp)
+                        val buttonEnabled = !isLoading && !isCheckingSilent
+                        Surface(
+                            shape = primaryShape,
+                            color = Color.Transparent,
+                            shadowElevation = if (colors.isDark) 4.dp else 1.dp,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 50.dp)
+                                .clip(primaryShape)
+                                .background(
+                                    if (colors.isDark) {
+                                        Brush.linearGradient(
+                                            colors = listOf(colors.silverGradStart, colors.silverGradEnd)
+                                        )
+                                    } else {
+                                        Brush.linearGradient(
+                                            colors = listOf(colors.primaryBtnBg, colors.primaryBtnBg)
+                                        )
+                                    }
+                                )
+                                .clickable(enabled = buttonEnabled) { submitEmailForm() }
                                 .testTag("login_submit_button")
                         ) {
-                            if (isLoading || isCheckingSilent) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(20.dp),
-                                    color = Color(0xFF0B172A),
-                                    strokeWidth = 2.dp
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = if (isCheckingSilent) "Verificando..." else "Ingresando...",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp
-                                )
-                            } else {
-                                Text(
-                                    text = "Ingresar",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 16.sp
-                                )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 13.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (isLoading || isCheckingSilent) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(19.dp),
+                                        color = colors.primaryBtnText,
+                                        strokeWidth = 2.dp
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = if (isCheckingSilent) "Verificando..." else "Ingresando...",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.sp,
+                                        color = colors.primaryBtnText
+                                    )
+                                } else {
+                                    Text(
+                                        text = "Ingresar",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.sp,
+                                        color = colors.primaryBtnText
+                                    )
+                                }
                             }
                         }
 
@@ -460,17 +500,17 @@ fun AuthScreen(
                         ) {
                             HorizontalDivider(
                                 modifier = Modifier.weight(1f),
-                                color = AuthCardBorder
+                                color = colors.line
                             )
                             Text(
                                 text = "o",
-                                color = AuthMutedText,
+                                color = colors.muted,
                                 fontSize = 13.sp,
                                 modifier = Modifier.padding(horizontal = 14.dp)
                             )
                             HorizontalDivider(
                                 modifier = Modifier.weight(1f),
-                                color = AuthCardBorder
+                                color = colors.line
                             )
                         }
 
@@ -479,11 +519,11 @@ fun AuthScreen(
                         OutlinedButton(
                             onClick = { launchGoogleAuth() },
                             enabled = !isLoading && !isCheckingSilent,
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, AuthInputBorder),
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, colors.inputBorder),
                             colors = ButtonDefaults.outlinedButtonColors(
-                                containerColor = Color(0xFF142237),
-                                contentColor = Color.White
+                                containerColor = colors.inputBg,
+                                contentColor = colors.ink
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -496,7 +536,7 @@ fun AuthScreen(
                                 text = "Continuar con Google",
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = Color.White
+                                color = colors.ink
                             )
                         }
 
@@ -509,12 +549,12 @@ fun AuthScreen(
                         ) {
                             Text(
                                 text = "¿No tiene cuenta? ",
-                                color = AuthMutedText,
+                                color = colors.muted,
                                 fontSize = 14.sp
                             )
                             Text(
                                 text = "Crear una",
-                                color = Color.White,
+                                color = colors.heading,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier
@@ -531,11 +571,11 @@ fun AuthScreen(
                 // Secondary INVITADOS button for direct Citizen access without account or password
                 OutlinedButton(
                     onClick = onEnterGuestMode,
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, Color(0xFF3E526E)),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, colors.line),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = Color(0xFF102036),
-                        contentColor = Color.White
+                        containerColor = colors.softSurface,
+                        contentColor = colors.softBtnInk
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -545,7 +585,7 @@ fun AuthScreen(
                     Icon(
                         imageVector = Icons.Outlined.PersonOutline,
                         contentDescription = null,
-                        tint = Color(0xFFC5D0DF),
+                        tint = colors.softBtnInk,
                         modifier = Modifier.size(19.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -554,13 +594,13 @@ fun AuthScreen(
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp,
-                        color = Color.White
+                        color = colors.heading
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "• Acceso Ciudadano sin cuenta",
                         fontSize = 12.sp,
-                        color = AuthMutedText
+                        color = colors.muted
                     )
                 }
 
@@ -568,7 +608,7 @@ fun AuthScreen(
 
                 Text(
                     text = "Referencia oficial: www.lexiapy.com",
-                    color = AuthMutedText.copy(alpha = 0.7f),
+                    color = colors.muted,
                     fontSize = 11.sp,
                     textAlign = TextAlign.Center
                 )
@@ -579,7 +619,14 @@ fun AuthScreen(
     if (showForgotDialog) {
         AlertDialog(
             onDismissRequest = { showForgotDialog = false },
-            title = { Text("Recuperación de acceso") },
+            containerColor = colors.card,
+            title = {
+                Text(
+                    text = "Recuperación de acceso",
+                    fontFamily = PlayfairDisplayFamily,
+                    color = colors.heading
+                )
+            },
             text = {
                 Text(
                     "LexIA Paraguay utiliza verificación segura de identidad mediante Google Sign-In. " +
@@ -608,7 +655,14 @@ fun AuthScreen(
     if (showCreateAccountDialog) {
         AlertDialog(
             onDismissRequest = { showCreateAccountDialog = false },
-            title = { Text("Crear cuenta profesional") },
+            containerColor = colors.card,
+            title = {
+                Text(
+                    text = "Crear cuenta profesional",
+                    fontFamily = PlayfairDisplayFamily,
+                    color = colors.heading
+                )
+            },
             text = {
                 Text(
                     "Al seleccionar \"Continuar con Google\" se registra automáticamente tu perfil de Abogado en la nube " +
@@ -648,7 +702,6 @@ private fun GoogleLogoGlyph(modifier: Modifier = Modifier) {
         val topLeft = Offset(strokeWidth / 2f, strokeWidth / 2f)
         val arcSize = Size(diameter, diameter)
 
-        // Blue arc
         drawArc(
             color = Color(0xFF4285F4),
             startAngle = -35f,
@@ -658,7 +711,6 @@ private fun GoogleLogoGlyph(modifier: Modifier = Modifier) {
             size = arcSize,
             style = Stroke(width = strokeWidth, cap = StrokeCap.Butt)
         )
-        // Green arc
         drawArc(
             color = Color(0xFF34A853),
             startAngle = 45f,
@@ -668,7 +720,6 @@ private fun GoogleLogoGlyph(modifier: Modifier = Modifier) {
             size = arcSize,
             style = Stroke(width = strokeWidth, cap = StrokeCap.Butt)
         )
-        // Yellow arc
         drawArc(
             color = Color(0xFFFBBC05),
             startAngle = 145f,
@@ -678,7 +729,6 @@ private fun GoogleLogoGlyph(modifier: Modifier = Modifier) {
             size = arcSize,
             style = Stroke(width = strokeWidth, cap = StrokeCap.Butt)
         )
-        // Red arc
         drawArc(
             color = Color(0xFFEA4335),
             startAngle = 215f,
@@ -688,7 +738,6 @@ private fun GoogleLogoGlyph(modifier: Modifier = Modifier) {
             size = arcSize,
             style = Stroke(width = strokeWidth, cap = StrokeCap.Butt)
         )
-        // Horizontal blue crossbar
         val midY = size.height / 2f
         drawLine(
             color = Color(0xFF4285F4),

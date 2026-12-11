@@ -805,8 +805,12 @@ class LexiaViewModel(
         isFatal: Boolean
     ) {
         if (title.isBlank()) return
+        val safeDays = businessDays.coerceIn(1, 3650)
         viewModelScope.launch {
-            val dueDateMillis = System.currentTimeMillis() + (businessDays.coerceAtLeast(1) * 24 * 3600 * 1000L)
+            val dueDateMillis = JudicialCalendarUtils.addJudicialBusinessDays(
+                startMillis = System.currentTimeMillis(),
+                businessDays = safeDays
+            )
             repository.createDeadline(
                 userId = currentUserId,
                 caseId = "custom-case",
@@ -814,11 +818,11 @@ class LexiaViewModel(
                 title = title,
                 description = description,
                 dueDateMillis = dueDateMillis,
-                businessDaysRemaining = businessDays,
+                businessDaysRemaining = safeDays,
                 fatal = isFatal
             ).onSuccess {
                 _showNewDeadlineDialog.value = false
-                _snackbarEvents.tryEmit("Plazo judicial agendado ($businessDays días hábiles)")
+                _snackbarEvents.tryEmit("Plazo judicial agendado ($safeDays días hábiles)")
                 addAuditLog("Alerta de plazo programada: $title")
             }.onFailure { err ->
                 _snackbarEvents.tryEmit(localizeErrorSpanish(err, "No se pudo agendar el plazo."))
@@ -1247,3 +1251,26 @@ class LexiaViewModel(
         }
     }
 }
+
+object JudicialCalendarUtils {
+    /**
+     * Calcula una fecha futura sumando [businessDays] días hábiles judiciales
+     * (excluyendo sábados y domingos conforme al cómputo base del Art. 145 C.P.C.).
+     */
+    fun addJudicialBusinessDays(startMillis: Long, businessDays: Int): Long {
+        val safeDays = businessDays.coerceIn(1, 3650)
+        val cal = java.util.Calendar.getInstance().apply {
+            timeInMillis = startMillis
+        }
+        var remaining = safeDays
+        while (remaining > 0) {
+            cal.add(java.util.Calendar.DAY_OF_MONTH, 1)
+            val dow = cal.get(java.util.Calendar.DAY_OF_WEEK)
+            if (dow != java.util.Calendar.SATURDAY && dow != java.util.Calendar.SUNDAY) {
+                remaining--
+            }
+        }
+        return cal.timeInMillis
+    }
+}
+

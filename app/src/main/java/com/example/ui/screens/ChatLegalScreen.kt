@@ -39,15 +39,19 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.OpenInBrowser
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Summarize
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -86,10 +90,13 @@ import com.example.data.model.ParaguayanLegalCatalog
 import com.example.data.model.UiState
 import com.example.data.model.UserProfile
 import com.example.data.model.WebViewSnapshot
-import androidx.compose.material.icons.filled.OpenInBrowser
-import androidx.compose.material.icons.filled.Summarize
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import com.example.ui.components.LexiaCalloutBanner
+import com.example.ui.components.LexiaPageVisualBanner
+import com.example.ui.components.LexiaSurfaceCard
+import com.example.ui.components.LexiaTagPill
+import com.example.ui.components.LexiaTagTone
+import com.example.ui.theme.LexiaTheme
+import com.example.ui.theme.PlayfairDisplayFamily
 
 private val PARAGUAYAN_LEGAL_SPECIALTIES = listOf(
     "General",
@@ -133,6 +140,7 @@ fun ChatLegalScreen(
     onRestoreMinimizedPortal: () -> Unit,
     onShowFeedback: (String) -> Unit
 ) {
+    val colors = LexiaTheme.colors
     var inputText by remember { mutableStateOf("") }
     var showHistorySheet by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
@@ -170,12 +178,11 @@ fun ChatLegalScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(colors.bg)
             .imePadding()
     ) {
         Surface(
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 2.dp,
+            color = colors.card,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column {
@@ -194,7 +201,10 @@ fun ChatLegalScreen(
                             ?: "Nueva consulta jurídica"
                         Text(
                             text = activeTitle,
-                            style = MaterialTheme.typography.titleMedium,
+                            fontFamily = PlayfairDisplayFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 17.sp,
+                            color = colors.heading,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -207,7 +217,7 @@ fun ChatLegalScreen(
                         Text(
                             text = subtitleText,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = colors.muted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -221,7 +231,8 @@ fun ChatLegalScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.History,
-                                contentDescription = "Historial de consultas"
+                                contentDescription = "Historial de consultas",
+                                tint = colors.ink
                             )
                         }
                         IconButton(
@@ -232,13 +243,14 @@ fun ChatLegalScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.AddComment,
-                                contentDescription = "Nueva consulta"
+                                contentDescription = "Nueva consulta",
+                                tint = colors.ink
                             )
                         }
                     }
                 }
 
-                // Legal Specialty Chips
+                // Legal Specialty Chips matching HTML .tabs
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -255,15 +267,23 @@ fun ChatLegalScreen(
                                 )
                             },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                                containerColor = colors.card,
+                                labelColor = colors.tabInactiveInk,
+                                selectedContainerColor = colors.tabActiveBg,
+                                selectedLabelColor = colors.tabActiveInk
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = selected,
+                                borderColor = colors.line,
+                                selectedBorderColor = colors.tabActiveBg
                             ),
                             modifier = Modifier.testTag("chat_specialty_${specialty.lowercase().replace(" ", "_")}")
                         )
                     }
                 }
 
-                // Quick Profile Questions Row (LexiaPy style)
+                // Quick Profile Questions Row
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -287,21 +307,31 @@ fun ChatLegalScreen(
                                     imageVector = Icons.Filled.AutoAwesome,
                                     contentDescription = null,
                                     modifier = Modifier.size(14.dp),
-                                    tint = MaterialTheme.colorScheme.primary
+                                    tint = colors.eyebrowGold
                                 )
-                            }
+                            },
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = colors.inputBg,
+                                labelColor = colors.ink
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = false,
+                                borderColor = colors.line
+                            )
                         )
                     }
                 }
 
                 // Live WebView Extraction & Auto-Summary Action Strip
                 Surface(
-                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+                    color = colors.softSurface,
                     shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, colors.line),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 14.dp, vertical = 4.dp)
-                        .padding(bottom = 6.dp)
+                        .padding(bottom = 8.dp)
                 ) {
                     Row(
                         modifier = Modifier
@@ -313,7 +343,7 @@ fun ChatLegalScreen(
                         Icon(
                             imageVector = Icons.Filled.Summarize,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = colors.eyebrowGold,
                             modifier = Modifier.size(18.dp)
                         )
                         Column(modifier = Modifier.weight(1f)) {
@@ -325,13 +355,14 @@ fun ChatLegalScreen(
                                 },
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
+                                color = colors.heading,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = activeWebViewSnapshot?.url ?: "Abre BACN o CSJ para resumir automáticamente una ley",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = colors.muted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -344,7 +375,7 @@ fun ChatLegalScreen(
                                 Icon(
                                     imageVector = Icons.Filled.OpenInBrowser,
                                     contentDescription = "Volver al WebView",
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = colors.eyebrowGold,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -365,6 +396,7 @@ fun ChatLegalScreen(
                         }
                     }
                 }
+                HorizontalDivider(thickness = 1.dp, color = colors.line)
             }
         }
 
@@ -372,22 +404,29 @@ fun ChatLegalScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                    .background(colors.chatboxBg)
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
             ) {
                 LinearProgressIndicator(
                     modifier = Modifier.fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.primary
+                    color = colors.gold
                 )
                 Text(
                     text = "Consultando normativa paraguaya vigente y jurisprudencia...",
                     fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = colors.muted,
                     modifier = Modifier.padding(top = 4.dp)
                 )
             }
         }
 
-        Box(modifier = Modifier.weight(1f)) {
+        // Chat Surface matching HTML .chatbox
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .background(colors.chatboxBg)
+        ) {
             when (messagesState) {
                 is UiState.Loading -> {
                     Box(
@@ -463,8 +502,9 @@ fun ChatLegalScreen(
 
         if (chatError != null) {
             Surface(
-                color = MaterialTheme.colorScheme.errorContainer,
-                shape = RoundedCornerShape(14.dp),
+                color = colors.tagRedBg,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, colors.tagRedInk.copy(alpha = 0.35f)),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 6.dp)
@@ -477,7 +517,7 @@ fun ChatLegalScreen(
                     Text(
                         text = chatError,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        color = colors.tagRedInk,
                         modifier = Modifier.weight(1f)
                     )
                     if (canRetryLastMessage) {
@@ -488,116 +528,122 @@ fun ChatLegalScreen(
                             Icon(
                                 imageVector = Icons.Filled.Refresh,
                                 contentDescription = null,
+                                tint = colors.tagRedInk,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Reintentar")
+                            Text("Reintentar", color = colors.tagRedInk)
                         }
                     }
                 }
             }
         }
 
+        // Bottom Composer matching HTML .chatcomposer & .callout
         Surface(
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
+            color = colors.card,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+            Column(modifier = Modifier.fillMaxWidth()) {
+                HorizontalDivider(thickness = 1.dp, color = colors.line)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    OutlinedTextField(
-                        value = inputText,
-                        onValueChange = { inputText = it },
-                        placeholder = {
-                            Text(
-                                text = if (userProfile == UserProfile.ABOGADO) {
-                                    "Consulta técnica (ej: Art. 396 CPC, prescripción, excepciones)..."
-                                } else {
-                                    "Escribe tu consulta legal en lenguaje sencillo..."
-                                },
-                                fontSize = 13.sp
-                            )
-                        },
-                        maxLines = 4,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                        keyboardActions = KeyboardActions(
-                            onSend = {
-                                if (inputText.isNotBlank() && !isSendingMessage) {
-                                    onSendMessage(inputText)
-                                    inputText = ""
-                                }
-                            }
-                        ),
-                        shape = RoundedCornerShape(20.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("chat_message_input")
-                    )
-                    Surface(
-                        shape = CircleShape,
-                        color = if (inputText.isNotBlank() && !isSendingMessage) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.surfaceVariant
-                        },
-                        modifier = Modifier.size(48.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        IconButton(
-                            onClick = {
-                                if (inputText.isNotBlank() && !isSendingMessage) {
-                                    onSendMessage(inputText)
-                                    inputText = ""
-                                }
-                            },
-                            enabled = inputText.isNotBlank() && !isSendingMessage,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .testTag("chat_send_button")
-                        ) {
-                            if (isSendingMessage) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(20.dp),
-                                    strokeWidth = 2.dp
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.Send,
-                                    contentDescription = "Enviar consulta",
-                                    tint = if (inputText.isNotBlank()) {
-                                        MaterialTheme.colorScheme.onPrimary
+                        OutlinedTextField(
+                            value = inputText,
+                            onValueChange = { inputText = it },
+                            placeholder = {
+                                Text(
+                                    text = if (userProfile == UserProfile.ABOGADO) {
+                                        "Consulta técnica (ej: Art. 396 CPC, prescripción, excepciones)..."
                                     } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    }
+                                        "Escribe tu consulta legal en lenguaje sencillo..."
+                                    },
+                                    color = colors.muted,
+                                    fontSize = 13.sp
                                 )
+                            },
+                            maxLines = 4,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                            keyboardActions = KeyboardActions(
+                                onSend = {
+                                    if (inputText.isNotBlank() && !isSendingMessage) {
+                                        onSendMessage(inputText)
+                                        inputText = ""
+                                    }
+                                }
+                            ),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = colors.ink,
+                                unfocusedTextColor = colors.ink,
+                                focusedContainerColor = colors.inputBg,
+                                unfocusedContainerColor = colors.inputBg,
+                                focusedBorderColor = colors.gold,
+                                unfocusedBorderColor = colors.inputBorder
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("chat_message_input")
+                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = if (inputText.isNotBlank() && !isSendingMessage) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                colors.softSurface
+                            },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            IconButton(
+                                onClick = {
+                                    if (inputText.isNotBlank() && !isSendingMessage) {
+                                        onSendMessage(inputText)
+                                        inputText = ""
+                                    }
+                                },
+                                enabled = inputText.isNotBlank() && !isSendingMessage,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .testTag("chat_send_button")
+                            ) {
+                                if (isSendingMessage) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(20.dp),
+                                        strokeWidth = 2.dp
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.Send,
+                                        contentDescription = "Enviar consulta",
+                                        tint = if (inputText.isNotBlank()) {
+                                            MaterialTheme.colorScheme.onPrimary
+                                        } else {
+                                            colors.muted
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
+                    LexiaCalloutBanner(text = stringResource(R.string.legal_disclaimer))
                 }
-                Text(
-                    text = stringResource(R.string.legal_disclaimer),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
         }
     }
 
     if (showHistorySheet) {
         ModalBottomSheet(
-            onDismissRequest = { showHistorySheet = false }
+            onDismissRequest = { showHistorySheet = false },
+            containerColor = colors.card
         ) {
             ConversationHistorySheetContent(
                 conversationsState = conversationsState,
@@ -620,11 +666,12 @@ fun ChatLegalScreen(
 private fun FollowUpSuggestionsRow(
     onSelectFollowUp: (String) -> Unit
 ) {
+    val colors = LexiaTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             text = "Continuar conversación:",
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = colors.muted
         )
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(FOLLOW_UP_SUGGESTIONS) { (label, prompt) ->
@@ -635,13 +682,15 @@ private fun FollowUpSuggestionsRow(
                         Icon(
                             imageVector = Icons.Filled.AutoAwesome,
                             contentDescription = null,
+                            tint = colors.tagGoldInk,
                             modifier = Modifier.size(14.dp)
                         )
                     },
                     colors = AssistChipDefaults.assistChipColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
-                        labelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        containerColor = colors.tagGoldBg,
+                        labelColor = colors.tagGoldInk
                     ),
+                    border = null,
                     modifier = Modifier.testTag("followup_chip_${label.lowercase().replace(" ", "_")}")
                 )
             }
@@ -657,61 +706,42 @@ private fun EmptyChatWelcome(
     onResumeConversation: (String) -> Unit,
     onSelectStarter: (String) -> Unit
 ) {
+    val colors = LexiaTheme.colors
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(18.dp),
+        contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Gavel,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(28.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = "Asistente Legal Paraguayo",
-                    style = MaterialTheme.typography.headlineSmall
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = "Modo activo: ${userProfile.label} • Enfoque: $selectedSpecialty. Mantén múltiples turnos fundamentados en la Constitución, Códigos del Paraguay, BACN y fallos de la CSJ.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            LexiaPageVisualBanner(
+                imageRes = R.drawable.visual_chat_ley,
+                eyebrow = "INTELIGENCIA JURÍDICA",
+                headline = "Chat Ley Py",
+                subtitle = "Modo activo: ${userProfile.shortLabel} • Enfoque: $selectedSpecialty",
+                height = 148.dp
+            )
+        }
+        item {
+            Text(
+                text = "Asistente conversacional orientado al ordenamiento jurídico paraguayo, Códigos vigentes, BACN y fallos de la CSJ.",
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.muted
+            )
         }
         if (savedConversations.isNotEmpty()) {
             item {
                 Text(
                     text = "Retomar conversaciones anteriores",
                     style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary
+                    color = colors.eyebrowGold
                 )
             }
             items(savedConversations, key = { "resume_${it.id}" }) { conv ->
-                Card(
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-                    ),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
+                LexiaSurfaceCard(
+                    onClick = { onResumeConversation(conv.id) },
+                    borderColor = colors.gold.copy(alpha = 0.5f),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onResumeConversation(conv.id) }
                         .testTag("resume_conv_${conv.id}")
                 ) {
                     Row(
@@ -721,7 +751,7 @@ private fun EmptyChatWelcome(
                         Icon(
                             imageVector = Icons.Filled.History,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = colors.eyebrowGold,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(10.dp))
@@ -729,13 +759,14 @@ private fun EmptyChatWelcome(
                             Text(
                                 text = conv.title,
                                 style = MaterialTheme.typography.titleSmall,
+                                color = colors.heading,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = "${conv.topicTag} • ${conv.lastMessagePreview}",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = colors.muted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -745,27 +776,26 @@ private fun EmptyChatWelcome(
             }
         }
         items(ParaguayanLegalCatalog.promptTemplates) { template ->
-            Card(
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
+            LexiaSurfaceCard(
+                onClick = { onSelectStarter(template.prompt) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { onSelectStarter(template.prompt) }
                     .testTag("chat_starter_${template.topicTag.lowercase()}")
             ) {
-                Column(modifier = Modifier.padding(14.dp)) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    LexiaTagPill(text = template.topicTag, tone = LexiaTagTone.GOLD)
                     Text(
                         text = template.title,
                         style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.primary
+                        color = colors.heading
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = template.prompt,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = colors.muted
                     )
                 }
             }
@@ -781,6 +811,7 @@ private fun ChatMessageBubble(
     onSaveAsNote: () -> Unit,
     onOpenContextUrl: (String) -> Unit
 ) {
+    val colors = LexiaTheme.colors
     val isUser = message.role == "user"
     val formattedText = remember(message.content, isUser) {
         if (isUser) AnnotatedString(message.content) else formatLegalMarkdown(message.content)
@@ -795,14 +826,14 @@ private fun ChatMessageBubble(
                 modifier = Modifier
                     .size(32.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
+                    .background(colors.avatarBg),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.Gavel,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(18.dp)
+                    tint = colors.avatarInk,
+                    modifier = Modifier.size(17.dp)
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
@@ -810,36 +841,33 @@ private fun ChatMessageBubble(
 
         Card(
             colors = CardDefaults.cardColors(
-                containerColor = if (isUser) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.surfaceVariant
-                }
+                containerColor = if (isUser) colors.userBubbleBg else colors.aiBubbleBg
             ),
+            border = if (isUser) null else BorderStroke(1.dp, colors.line),
             shape = RoundedCornerShape(
-                topStart = 16.dp,
-                topEnd = 16.dp,
-                bottomStart = if (isUser) 16.dp else 4.dp,
-                bottomEnd = if (isUser) 4.dp else 16.dp
+                topStart = 14.dp,
+                topEnd = 14.dp,
+                bottomStart = if (isUser) 14.dp else 4.dp,
+                bottomEnd = if (isUser) 4.dp else 14.dp
             ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = if (isUser) 1.dp else 0.dp),
             modifier = Modifier.widthIn(max = 520.dp)
         ) {
-            Column(modifier = Modifier.padding(12.dp)) {
+            Column(modifier = Modifier.padding(13.dp)) {
                 if (!isUser) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Filled.AutoAwesome,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(15.dp)
+                            tint = colors.eyebrowGold,
+                            modifier = Modifier.size(14.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = "LexIA Paraguay",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = colors.eyebrowGold
                         )
                     }
                     Spacer(modifier = Modifier.height(6.dp))
@@ -849,11 +877,7 @@ private fun ChatMessageBubble(
                     text = formattedText,
                     fontSize = 14.sp,
                     lineHeight = 20.sp,
-                    color = if (isUser) {
-                        MaterialTheme.colorScheme.onPrimary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    }
+                    color = if (isUser) colors.userBubbleInk else colors.ink
                 )
 
                 val ctxUrl = message.portalContextUrl
@@ -861,9 +885,9 @@ private fun ChatMessageBubble(
                     Spacer(modifier = Modifier.height(8.dp))
                     Surface(
                         color = if (isUser) {
-                            MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.14f)
+                            colors.userBubbleInk.copy(alpha = 0.14f)
                         } else {
-                            MaterialTheme.colorScheme.surface
+                            colors.softSurface
                         },
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.clickable { onOpenContextUrl(ctxUrl) }
@@ -875,12 +899,14 @@ private fun ChatMessageBubble(
                             Icon(
                                 imageVector = Icons.Filled.Link,
                                 contentDescription = null,
+                                tint = if (isUser) colors.userBubbleInk else colors.ink,
                                 modifier = Modifier.size(14.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = ctxUrl,
                                 style = MaterialTheme.typography.labelSmall,
+                                color = if (isUser) colors.userBubbleInk else colors.ink,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -902,10 +928,11 @@ private fun ChatMessageBubble(
                             Icon(
                                 imageVector = Icons.Filled.ContentCopy,
                                 contentDescription = null,
+                                tint = colors.muted,
                                 modifier = Modifier.size(15.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Copiar", style = MaterialTheme.typography.labelMedium)
+                            Text("Copiar", style = MaterialTheme.typography.labelMedium, color = colors.ink)
                         }
                         TextButton(
                             onClick = onSaveAsNote,
@@ -918,12 +945,14 @@ private fun ChatMessageBubble(
                             Icon(
                                 imageVector = Icons.Filled.BookmarkAdd,
                                 contentDescription = null,
+                                tint = colors.eyebrowGold,
                                 modifier = Modifier.size(15.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = if (isStructuringNote) "Guardando..." else "Guardar nota",
-                                style = MaterialTheme.typography.labelMedium
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colors.eyebrowGold
                             )
                         }
                     }
@@ -935,6 +964,7 @@ private fun ChatMessageBubble(
 
 @Composable
 private fun StreamingBubble(text: String) {
+    val colors = LexiaTheme.colors
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.Start
@@ -943,35 +973,35 @@ private fun StreamingBubble(text: String) {
             modifier = Modifier
                 .size(32.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary),
+                .background(colors.avatarBg),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Default.Gavel,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(18.dp)
+                tint = colors.avatarInk,
+                modifier = Modifier.size(17.dp)
             )
         }
         Spacer(modifier = Modifier.width(8.dp))
         Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-            shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomEnd = 16.dp, bottomStart = 4.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+            colors = CardDefaults.cardColors(containerColor = colors.aiBubbleBg),
+            border = BorderStroke(1.dp, colors.line),
+            shape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp, bottomEnd = 14.dp, bottomStart = 4.dp),
             modifier = Modifier.widthIn(max = 520.dp)
         ) {
-            Column(modifier = Modifier.padding(12.dp)) {
+            Column(modifier = Modifier.padding(13.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(14.dp),
                         strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.primary
+                        color = colors.gold
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Analizando normativa paraguaya...",
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
+                        color = colors.eyebrowGold
                     )
                 }
                 if (text.isNotBlank()) {
@@ -980,7 +1010,7 @@ private fun StreamingBubble(text: String) {
                         text = formatLegalMarkdown(text),
                         fontSize = 14.sp,
                         lineHeight = 20.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = colors.ink
                     )
                 }
             }
@@ -996,6 +1026,7 @@ private fun ConversationHistorySheetContent(
     onDelete: (String) -> Unit,
     onNewConversation: () -> Unit
 ) {
+    val colors = LexiaTheme.colors
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1009,10 +1040,13 @@ private fun ConversationHistorySheetContent(
         ) {
             Text(
                 text = "Historial de consultas",
-                style = MaterialTheme.typography.titleLarge
+                fontFamily = PlayfairDisplayFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 20.sp,
+                color = colors.heading
             )
             TextButton(onClick = onNewConversation) {
-                Text("Nueva consulta")
+                Text("Nueva consulta", color = colors.eyebrowGold)
             }
         }
 
@@ -1035,7 +1069,7 @@ private fun ConversationHistorySheetContent(
                     Text(
                         text = "No hay conversaciones guardadas todavía.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = colors.muted,
                         modifier = Modifier.padding(vertical = 18.dp)
                     )
                 } else {
@@ -1046,12 +1080,12 @@ private fun ConversationHistorySheetContent(
                         items(conversationsState.data, key = { "hist_${it.id}" }) { conv ->
                             val isSelected = conv.id == activeConversationId
                             Surface(
-                                color = if (isSelected) {
-                                    MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                                },
-                                shape = RoundedCornerShape(14.dp),
+                                color = if (isSelected) colors.softSurface else colors.inputBg,
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (isSelected) colors.gold else colors.line
+                                ),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { onSelect(conv.id) }
@@ -1064,13 +1098,14 @@ private fun ConversationHistorySheetContent(
                                         Text(
                                             text = conv.title,
                                             style = MaterialTheme.typography.titleSmall,
+                                            color = colors.heading,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
                                             text = "${conv.topicTag} • ${conv.lastMessagePreview}",
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            color = colors.muted,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -1082,7 +1117,7 @@ private fun ConversationHistorySheetContent(
                                         Icon(
                                             imageVector = Icons.Filled.DeleteOutline,
                                             contentDescription = "Eliminar conversación",
-                                            tint = MaterialTheme.colorScheme.error
+                                            tint = colors.tagRedInk
                                         )
                                     }
                                 }

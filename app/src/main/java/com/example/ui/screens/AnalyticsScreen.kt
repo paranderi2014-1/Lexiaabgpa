@@ -4,12 +4,14 @@ import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -17,7 +19,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.PictureAsPdf
@@ -26,31 +27,35 @@ import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.model.CaseRecord
 import com.example.data.model.CaseStatus
 import com.example.data.model.DeadlineRecord
 import com.example.data.model.LegalField
 import com.example.data.model.UiState
+import com.example.ui.components.LexiaEyebrowHeader
+import com.example.ui.components.LexiaMetricTile
+import com.example.ui.components.LexiaPageVisualBanner
+import com.example.ui.components.LexiaSilverGradientButton
+import com.example.ui.components.LexiaSurfaceCard
+import com.example.ui.theme.LexiaTheme
+import com.example.ui.theme.PlayfairDisplayFamily
 import com.example.ui.theme.StatusResolved
 import com.example.ui.theme.StatusUrgent
 
@@ -63,14 +68,17 @@ fun AnalyticsScreen(
     onExportPdf: (Context) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = LexiaTheme.colors
     val context = LocalContext.current
 
     if (casesState is UiState.Loading || deadlinesState is UiState.Loading) {
         Box(
-            modifier = modifier.fillMaxSize(),
+            modifier = modifier
+                .fillMaxSize()
+                .background(colors.bg),
             contentAlignment = Alignment.Center
         ) {
-            CircularProgressIndicator()
+            CircularProgressIndicator(color = colors.gold)
         }
         return
     }
@@ -79,6 +87,7 @@ fun AnalyticsScreen(
         Box(
             modifier = modifier
                 .fillMaxSize()
+                .background(colors.bg)
                 .padding(16.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -103,82 +112,108 @@ fun AnalyticsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(colors.bg)
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                imageVector = Icons.Default.Analytics,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Column {
-                Text(
-                    text = "Analítica Jurídica en Tiempo Real",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "Métricas de causas, control de términos procesales y reportes",
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+        LexiaPageVisualBanner(
+            imageRes = R.drawable.visual_reportes_empresas,
+            eyebrow = "DIRECCIÓN DE ESTUDIO JURÍDICO",
+            headline = "Analítica y Reportes",
+            subtitle = "Métricas de causas, control de términos procesales y auditoría",
+            height = 148.dp
+        )
+
+        LexiaEyebrowHeader(
+            eyebrow = "INDICADORES EN TIEMPO REAL",
+            title = "Estado del Despacho"
+        )
+
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            if (maxWidth >= 560.dp) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    LexiaMetricTile(
+                        title = "Causas Activas",
+                        value = "$totalCases",
+                        subtitle = "En juzgados PY",
+                        icon = Icons.Default.Folder,
+                        modifier = Modifier.weight(1f)
+                    )
+                    LexiaMetricTile(
+                        title = "Términos Fatales",
+                        value = "${fatalDeadlines.size}",
+                        subtitle = "Próximos <= 3 días",
+                        icon = Icons.Default.Warning,
+                        iconTint = if (fatalDeadlines.isNotEmpty()) colors.tagRedInk else StatusResolved,
+                        iconContainerColor = if (fatalDeadlines.isNotEmpty()) colors.tagRedBg else colors.tagGreenBg,
+                        valueColor = if (fatalDeadlines.isNotEmpty()) colors.tagRedInk else colors.heading,
+                        modifier = Modifier.weight(1f)
+                    )
+                    LexiaMetricTile(
+                        title = "Cumplimiento",
+                        value = "$complianceRate%",
+                        subtitle = "Términos atendidos",
+                        icon = Icons.Default.Gavel,
+                        iconTint = colors.tagGreenInk,
+                        iconContainerColor = colors.tagGreenBg,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        LexiaMetricTile(
+                            title = "Causas Activas",
+                            value = "$totalCases",
+                            subtitle = "En juzgados PY",
+                            icon = Icons.Default.Folder,
+                            modifier = Modifier.weight(1f)
+                        )
+                        LexiaMetricTile(
+                            title = "Términos Fatales",
+                            value = "${fatalDeadlines.size}",
+                            subtitle = "Próximos <= 3 días",
+                            icon = Icons.Default.Warning,
+                            iconTint = if (fatalDeadlines.isNotEmpty()) colors.tagRedInk else StatusResolved,
+                            iconContainerColor = if (fatalDeadlines.isNotEmpty()) colors.tagRedBg else colors.tagGreenBg,
+                            valueColor = if (fatalDeadlines.isNotEmpty()) colors.tagRedInk else colors.heading,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    LexiaMetricTile(
+                        title = "Cumplimiento Procesal",
+                        value = "$complianceRate%",
+                        subtitle = "Términos atendidos sobre ${deadlines.size} registrados",
+                        icon = Icons.Default.Gavel,
+                        iconTint = colors.tagGreenInk,
+                        iconContainerColor = colors.tagGreenBg,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            MetricCard(
-                title = "Causas Activas",
-                value = "$totalCases",
-                subtitle = "En juzgados PY",
-                icon = Icons.Default.Folder,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.weight(1f)
-            )
-            MetricCard(
-                title = "Términos Fatales",
-                value = "${fatalDeadlines.size}",
-                subtitle = "Próximos <= 3 días",
-                icon = Icons.Default.Warning,
-                tint = if (fatalDeadlines.isNotEmpty()) StatusUrgent else StatusResolved,
-                modifier = Modifier.weight(1f)
-            )
-            MetricCard(
-                title = "Cumplimiento",
-                value = "$complianceRate%",
-                subtitle = "Términos atendidos",
-                icon = Icons.Default.Gavel,
-                tint = StatusResolved,
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            shape = RoundedCornerShape(14.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
+        LexiaSurfaceCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
                     text = "Generación y Exportación de Informes",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurface
+                    fontFamily = PlayfairDisplayFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 17.sp,
+                    color = colors.heading
                 )
                 Text(
                     text = "Exporte el consolidado procesal con carátulas, juzgados, secretarías y términos.",
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 2.dp, bottom = 12.dp)
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.muted,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 14.dp)
                 )
 
                 Row(
@@ -188,10 +223,13 @@ fun AnalyticsScreen(
                     Button(
                         onClick = { onExportExcel(context) },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary
+                            containerColor = colors.primaryBtnBg,
+                            contentColor = colors.primaryBtnText
                         ),
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier
                             .weight(1f)
+                            .heightIn(min = 46.dp)
                             .testTag("export_excel_button")
                     ) {
                         Icon(
@@ -200,39 +238,29 @@ fun AnalyticsScreen(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Excel (CSV)", fontSize = 12.sp)
+                        Text("Excel (CSV)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
 
-                    OutlinedButton(
+                    LexiaSilverGradientButton(
+                        text = "Informe PDF",
+                        icon = Icons.Default.PictureAsPdf,
                         onClick = { onExportPdf(context) },
                         modifier = Modifier
                             .weight(1f)
                             .testTag("export_pdf_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.PictureAsPdf,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Informe PDF", fontSize = 12.sp)
-                    }
+                    )
                 }
             }
         }
 
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            shape = RoundedCornerShape(14.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
+        LexiaSurfaceCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
                     text = "Distribución de Causas por Fuero",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurface
+                    fontFamily = PlayfairDisplayFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 17.sp,
+                    color = colors.heading
                 )
                 Spacer(modifier = Modifier.height(10.dp))
 
@@ -240,101 +268,109 @@ fun AnalyticsScreen(
                     val count = cases.count { it.legalField == field.name }
                     val ratio = if (totalCases > 0) count.toFloat() / totalCases else 0f
 
-                    Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                    Column(modifier = Modifier.padding(vertical = 5.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(text = field.displayName, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                            Text(
+                                text = field.displayName,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colors.ink
+                            )
                             Text(
                                 text = "$count casos (${(ratio * 100).toInt()}%)",
                                 fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = colors.muted
                             )
                         }
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(5.dp))
                         LinearProgressIndicator(
                             progress = { ratio },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(6.dp)
                                 .clip(RoundedCornerShape(3.dp)),
-                            color = MaterialTheme.colorScheme.primary,
-                            trackColor = MaterialTheme.colorScheme.surfaceVariant
+                            color = colors.gold,
+                            trackColor = colors.softSurface
                         )
                     }
                 }
             }
         }
 
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            shape = RoundedCornerShape(14.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
+        LexiaSurfaceCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
                     text = "Estado Procesal de Expedientes",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurface
+                    fontFamily = PlayfairDisplayFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 17.sp,
+                    color = colors.heading
                 )
                 Spacer(modifier = Modifier.height(10.dp))
 
                 CaseStatus.entries.forEach { status ->
                     val count = cases.count { it.status == status.name }
-                    Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                    Column(modifier = Modifier.padding(vertical = 5.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(
                                     modifier = Modifier
-                                        .size(8.dp)
+                                        .size(9.dp)
                                         .clip(RoundedCornerShape(2.dp))
                                         .background(Color(status.colorHex))
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(text = status.label, fontSize = 12.sp)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = status.label,
+                                    fontSize = 12.sp,
+                                    color = colors.ink
+                                )
                             }
-                            Text(text = "$count", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                text = "$count",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.heading
+                            )
                         }
                     }
                 }
             }
         }
 
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            shape = RoundedCornerShape(14.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
+        LexiaSurfaceCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.Security,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(16.dp)
+                        tint = colors.eyebrowGold,
+                        modifier = Modifier.size(18.dp)
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Registro de Auditoría y Ciberseguridad (E2EE)",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp
+                        fontFamily = PlayfairDisplayFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp,
+                        color = colors.heading
                     )
                 }
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 auditLogs.take(5).forEach { log ->
                     Text(
                         text = "• $log",
                         fontSize = 11.sp,
                         fontFamily = FontFamily.Monospace,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = colors.muted,
                         modifier = Modifier.padding(vertical = 2.dp)
                     )
                 }
@@ -342,49 +378,5 @@ fun AnalyticsScreen(
         }
 
         Spacer(modifier = Modifier.height(24.dp))
-    }
-}
-
-@Composable
-fun MetricCard(
-    title: String,
-    value: String,
-    subtitle: String,
-    icon: ImageVector,
-    tint: Color,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(12.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = modifier
-    ) {
-        Column(modifier = Modifier.padding(10.dp)) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = tint,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = value,
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = title,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = subtitle,
-                fontSize = 9.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
     }
 }

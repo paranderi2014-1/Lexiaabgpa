@@ -56,7 +56,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material.icons.outlined.StarBorder
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
@@ -64,16 +63,19 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -83,12 +85,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.example.data.model.ParaguayanLegalCatalog
 import com.example.data.model.PortalResource
+import com.example.ui.theme.LexiaTheme
+import com.example.ui.theme.PlayfairDisplayFamily
 import com.example.ui.viewmodel.QuickAiState
 import org.json.JSONTokener
 
@@ -114,6 +120,7 @@ fun PortalWebViewBrowser(
     onResetQuickAi: () -> Unit,
     onClose: () -> Unit
 ) {
+    val colors = LexiaTheme.colors
     val context = LocalContext.current
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
     var currentUrl by remember(portal.url) { mutableStateOf(portal.url) }
@@ -205,7 +212,7 @@ fun PortalWebViewBrowser(
     }
 
     Surface(
-        color = MaterialTheme.colorScheme.background,
+        color = colors.bg,
         modifier = if (isMinimized) {
             Modifier.size(0.dp)
         } else {
@@ -218,9 +225,8 @@ fun PortalWebViewBrowser(
         Column(modifier = Modifier.fillMaxSize()) {
             // Top Navigation & Portal Switcher Header
             Surface(
-                color = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                tonalElevation = 4.dp
+                color = colors.topbar,
+                contentColor = colors.heading
             ) {
                 Column {
                     Row(
@@ -235,12 +241,15 @@ fun PortalWebViewBrowser(
                                 .size(48.dp)
                                 .testTag("portal_close_button")
                         ) {
-                            Icon(Icons.Filled.Close, contentDescription = "Cerrar navegador")
+                            Icon(Icons.Filled.Close, contentDescription = "Cerrar navegador", tint = colors.heading)
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = currentTitle,
-                                style = MaterialTheme.typography.titleSmall,
+                                fontFamily = PlayfairDisplayFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 15.sp,
+                                color = colors.heading,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -248,14 +257,14 @@ fun PortalWebViewBrowser(
                                 Icon(
                                     imageVector = Icons.Filled.Lock,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.secondary,
+                                    tint = colors.eyebrowGold,
                                     modifier = Modifier.size(12.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     text = currentUrl,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f),
+                                    color = colors.muted,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -277,7 +286,7 @@ fun PortalWebViewBrowser(
                             Icon(
                                 imageVector = if (isCurrentUrlFavorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
                                 contentDescription = if (isCurrentUrlFavorite) "Quitar de favoritos" else "Guardar como favorito",
-                                tint = if (isCurrentUrlFavorite) androidx.compose.ui.graphics.Color(0xFFFBBF24) else MaterialTheme.colorScheme.onPrimary
+                                tint = if (isCurrentUrlFavorite) colors.gold else colors.heading
                             )
                         }
                         IconButton(
@@ -288,7 +297,8 @@ fun PortalWebViewBrowser(
                         ) {
                             Icon(
                                 Icons.Filled.Minimize,
-                                contentDescription = "Minimizar WebView"
+                                contentDescription = "Minimizar WebView",
+                                tint = colors.heading
                             )
                         }
                         IconButton(
@@ -298,7 +308,11 @@ fun PortalWebViewBrowser(
                                 .size(40.dp)
                                 .testTag("webview_back_button")
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Atrás")
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Atrás",
+                                tint = if (canGoBack) colors.heading else colors.muted.copy(alpha = 0.45f)
+                            )
                         }
                         IconButton(
                             onClick = { webViewRef?.goForward() },
@@ -307,7 +321,11 @@ fun PortalWebViewBrowser(
                                 .size(40.dp)
                                 .testTag("webview_forward_button")
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Adelante")
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = "Adelante",
+                                tint = if (canGoForward) colors.heading else colors.muted.copy(alpha = 0.45f)
+                            )
                         }
                         IconButton(
                             onClick = {
@@ -318,7 +336,7 @@ fun PortalWebViewBrowser(
                                 .size(40.dp)
                                 .testTag("webview_reload_button")
                         ) {
-                            Icon(Icons.Filled.Refresh, contentDescription = "Recargar")
+                            Icon(Icons.Filled.Refresh, contentDescription = "Recargar", tint = colors.heading)
                         }
                         IconButton(
                             onClick = {
@@ -333,7 +351,8 @@ fun PortalWebViewBrowser(
                         ) {
                             Icon(
                                 Icons.AutoMirrored.Filled.OpenInNew,
-                                contentDescription = "Abrir en navegador externo"
+                                contentDescription = "Abrir en navegador externo",
+                                tint = colors.heading
                             )
                         }
                     }
@@ -356,16 +375,23 @@ fun PortalWebViewBrowser(
                                 label = {
                                     Text(
                                         text = item.title.replace(" (BACN)", "").replace(" CSJ", ""),
-                                        style = MaterialTheme.typography.labelSmall
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold
                                     )
                                 },
+                                shape = RoundedCornerShape(8.dp),
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = MaterialTheme.colorScheme.secondary,
-                                    selectedLabelColor = MaterialTheme.colorScheme.onSecondary,
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    labelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                    selectedContainerColor = colors.tabActiveBg,
+                                    selectedLabelColor = colors.tabActiveInk,
+                                    containerColor = colors.softSurface,
+                                    labelColor = colors.tabInactiveInk
                                 ),
-                                border = null,
+                                border = FilterChipDefaults.filterChipBorder(
+                                    enabled = true,
+                                    selected = isSelected,
+                                    borderColor = colors.line,
+                                    selectedBorderColor = colors.tabActiveBg
+                                ),
                                 modifier = Modifier.testTag("portal_switcher_${item.id}")
                             )
                         }
@@ -374,11 +400,12 @@ fun PortalWebViewBrowser(
                     if (pageProgress in 1..99) {
                         LinearProgressIndicator(
                             progress = { pageProgress / 100f },
-                            color = MaterialTheme.colorScheme.secondary,
-                            trackColor = MaterialTheme.colorScheme.primaryContainer,
+                            color = colors.gold,
+                            trackColor = colors.softSurface,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
+                    HorizontalDivider(color = colors.line)
                 }
             }
 
@@ -477,7 +504,7 @@ fun PortalWebViewBrowser(
 
                 if (loadError != null) {
                     Surface(
-                        color = MaterialTheme.colorScheme.background,
+                        color = colors.bg,
                         modifier = Modifier.fillMaxSize()
                     ) {
                         Column(
@@ -490,19 +517,22 @@ fun PortalWebViewBrowser(
                             Icon(
                                 imageVector = Icons.Filled.WifiOff,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = colors.eyebrowGold,
                                 modifier = Modifier.size(48.dp)
                             )
                             Spacer(modifier = Modifier.height(12.dp))
                             Text(
                                 text = "Error al conectar con el portal",
-                                style = MaterialTheme.typography.titleMedium
+                                fontFamily = PlayfairDisplayFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 18.sp,
+                                color = colors.heading
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
                                 text = loadError ?: "",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = colors.muted
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -510,7 +540,12 @@ fun PortalWebViewBrowser(
                                     onClick = {
                                         loadError = null
                                         webViewRef?.reload()
-                                    }
+                                    },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = colors.primaryBtnBg,
+                                        contentColor = colors.primaryBtnText
+                                    ),
+                                    shape = RoundedCornerShape(10.dp)
                                 ) {
                                     Text("Reintentar")
                                 }
@@ -520,7 +555,10 @@ fun PortalWebViewBrowser(
                                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(currentUrl)))
                                         } catch (_: Exception) {
                                         }
-                                    }
+                                    },
+                                    border = BorderStroke(1.dp, colors.line),
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.ink),
+                                    shape = RoundedCornerShape(10.dp)
                                 ) {
                                     Text("Abrir fuera")
                                 }
@@ -532,10 +570,9 @@ fun PortalWebViewBrowser(
 
             // Integrated "Consulta Rápida con IA" Bar
             Surface(
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 8.dp,
+                color = colors.card,
                 shadowElevation = 6.dp,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)),
+                border = BorderStroke(1.dp, colors.line),
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
@@ -561,7 +598,7 @@ fun PortalWebViewBrowser(
                             Icon(
                                 imageVector = Icons.Filled.AutoAwesome,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.secondary,
+                                tint = colors.eyebrowGold,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -569,18 +606,19 @@ fun PortalWebViewBrowser(
                                 Text(
                                     text = "Consulta Rápida con IA",
                                     style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = colors.heading
                                 )
                                 Text(
                                     text = "Analiza el texto visible de la página actual",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = colors.muted
                                 )
                             }
                         }
                         Icon(
                             imageVector = if (isQuickBarExpanded) Icons.Filled.ExpandMore else Icons.Filled.ExpandLess,
-                            contentDescription = "Alternar Consulta Rápida con IA"
+                            contentDescription = "Alternar Consulta Rápida con IA",
+                            tint = colors.eyebrowGold
                         )
                     }
 
@@ -602,10 +640,11 @@ fun PortalWebViewBrowser(
                                             )
                                         },
                                         colors = AssistChipDefaults.assistChipColors(
-                                            containerColor = MaterialTheme.colorScheme.primary,
-                                            labelColor = MaterialTheme.colorScheme.onPrimary,
-                                            leadingIconContentColor = MaterialTheme.colorScheme.onPrimary
+                                            containerColor = colors.primaryBtnBg,
+                                            labelColor = colors.primaryBtnText,
+                                            leadingIconContentColor = colors.primaryBtnText
                                         ),
+                                        border = null,
                                         modifier = Modifier.testTag("quick_chip_resumir_en_chat")
                                     )
                                 }
@@ -626,8 +665,13 @@ fun PortalWebViewBrowser(
                                             )
                                         },
                                         colors = AssistChipDefaults.assistChipColors(
-                                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                            labelColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                            containerColor = colors.softSurface,
+                                            labelColor = colors.ink,
+                                            leadingIconContentColor = colors.eyebrowGold
+                                        ),
+                                        border = AssistChipDefaults.assistChipBorder(
+                                            enabled = true,
+                                            borderColor = colors.line
                                         ),
                                         modifier = Modifier.testTag("quick_chip_${chipLabel.lowercase().replace(" ", "_")}")
                                     )
@@ -640,7 +684,11 @@ fun PortalWebViewBrowser(
                                         verticalAlignment = Alignment.CenterVertically,
                                         modifier = Modifier.padding(vertical = 4.dp)
                                     ) {
-                                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(18.dp),
+                                            strokeWidth = 2.dp,
+                                            color = colors.gold
+                                        )
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text(
                                             text = if (isExtractingPage) {
@@ -648,14 +696,16 @@ fun PortalWebViewBrowser(
                                             } else {
                                                 "Analizando contenido con Gemini..."
                                             },
-                                            style = MaterialTheme.typography.bodySmall
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = colors.muted
                                         )
                                     }
                                 }
                                 quickAiState is QuickAiState.Streaming -> {
                                     Surface(
-                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                                        color = colors.chatboxBg,
                                         shape = RoundedCornerShape(12.dp),
+                                        border = BorderStroke(1.dp, colors.line),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .heightIn(max = 170.dp)
@@ -663,6 +713,7 @@ fun PortalWebViewBrowser(
                                         Text(
                                             text = quickAiState.partialAnswer,
                                             style = MaterialTheme.typography.bodySmall,
+                                            color = colors.ink,
                                             modifier = Modifier
                                                 .verticalScroll(rememberScrollState())
                                                 .padding(10.dp)
@@ -671,8 +722,9 @@ fun PortalWebViewBrowser(
                                 }
                                 quickAiState is QuickAiState.Success -> {
                                     Surface(
-                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                                        color = colors.chatboxBg,
                                         shape = RoundedCornerShape(12.dp),
+                                        border = BorderStroke(1.dp, colors.line),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Column(modifier = Modifier.padding(10.dp)) {
@@ -684,7 +736,8 @@ fun PortalWebViewBrowser(
                                             ) {
                                                 Text(
                                                     text = quickAiState.answer,
-                                                    style = MaterialTheme.typography.bodySmall
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = colors.ink
                                                 )
                                             }
                                             Spacer(modifier = Modifier.height(6.dp))
@@ -700,6 +753,7 @@ fun PortalWebViewBrowser(
                                                             quickAiState.portalUrl
                                                         )
                                                     },
+                                                    colors = ButtonDefaults.textButtonColors(contentColor = colors.eyebrowGold),
                                                     modifier = Modifier.testTag("quick_ai_save_note")
                                                 ) {
                                                     Icon(
@@ -712,7 +766,7 @@ fun PortalWebViewBrowser(
                                                 }
                                                 Row {
                                                     TextButton(onClick = onResetQuickAi) {
-                                                        Text("Limpiar")
+                                                        Text("Limpiar", color = colors.muted)
                                                     }
                                                     Button(
                                                         onClick = {
@@ -723,8 +777,10 @@ fun PortalWebViewBrowser(
                                                             )
                                                         },
                                                         colors = ButtonDefaults.buttonColors(
-                                                            containerColor = MaterialTheme.colorScheme.primary
+                                                            containerColor = colors.primaryBtnBg,
+                                                            contentColor = colors.primaryBtnText
                                                         ),
+                                                        shape = RoundedCornerShape(10.dp),
                                                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                                                         modifier = Modifier.testTag("quick_ai_promote_chat")
                                                     ) {
@@ -749,7 +805,7 @@ fun PortalWebViewBrowser(
                                     value = quickQuery,
                                     onValueChange = { quickQuery = it },
                                     placeholder = {
-                                        Text("Consulta rápida sobre el contenido de esta página...")
+                                        Text("Consulta rápida sobre el contenido de esta página...", color = colors.muted)
                                     },
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
@@ -762,18 +818,22 @@ fun PortalWebViewBrowser(
                                             }
                                         }
                                     ),
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(10.dp),
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedContainerColor = colors.inputBg,
+                                        unfocusedContainerColor = colors.inputBg,
+                                        focusedBorderColor = colors.gold,
+                                        unfocusedBorderColor = colors.inputBorder,
+                                        focusedTextColor = colors.ink,
+                                        unfocusedTextColor = colors.ink
+                                    ),
                                     modifier = Modifier
                                         .weight(1f)
                                         .testTag("portal_quick_ai_input")
                                 )
                                 Surface(
                                     shape = CircleShape,
-                                    color = if (quickQuery.isNotBlank()) {
-                                        MaterialTheme.colorScheme.secondary
-                                    } else {
-                                        MaterialTheme.colorScheme.surfaceVariant
-                                    },
+                                    color = if (quickQuery.isNotBlank()) colors.primaryBtnBg else colors.softSurface,
                                     modifier = Modifier.size(48.dp)
                                 ) {
                                     IconButton(
@@ -792,11 +852,7 @@ fun PortalWebViewBrowser(
                                         Icon(
                                             imageVector = Icons.AutoMirrored.Filled.Send,
                                             contentDescription = "Analizar página con IA",
-                                            tint = if (quickQuery.isNotBlank()) {
-                                                MaterialTheme.colorScheme.onSecondary
-                                            } else {
-                                                MaterialTheme.colorScheme.onSurfaceVariant
-                                            }
+                                            tint = if (quickQuery.isNotBlank()) colors.primaryBtnText else colors.muted
                                         )
                                     }
                                 }

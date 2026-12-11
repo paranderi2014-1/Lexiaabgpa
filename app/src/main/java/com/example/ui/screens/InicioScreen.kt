@@ -20,10 +20,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AdminPanelSettings
@@ -37,15 +40,11 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Gavel
-import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.OpenInBrowser
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -75,7 +74,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
-import androidx.compose.material.icons.filled.Star
 import com.example.data.model.AppGlobalConfig
 import com.example.data.model.BacnFavorite
 import com.example.data.model.LegalConversation
@@ -85,9 +83,22 @@ import com.example.data.model.ParaguayanLegalCatalog
 import com.example.data.model.PortalResource
 import com.example.data.model.UiState
 import com.example.data.model.UserProfile
-import com.example.ui.theme.NavyPrimary
-import com.example.ui.theme.NavySecondary
+import com.example.data.repository.ParaguayanLawData
+import com.example.ui.components.LexiaCalloutBanner
+import com.example.ui.components.LexiaFeaturePhotoCard
+import com.example.ui.components.LexiaMetricTile
+import com.example.ui.components.LexiaPhotoGallerySection
+import com.example.ui.components.LexiaSectionHeader
+import com.example.ui.components.LexiaSilverGradientButton
+import com.example.ui.components.LexiaSurfaceCard
+import com.example.ui.components.LexiaTagPill
+import com.example.ui.components.LexiaTagTone
+import com.example.ui.theme.LexiaEyebrowStyle
+import com.example.ui.theme.LexiaTheme
+import com.example.ui.theme.PlayfairDisplayFamily
 import com.example.ui.theme.PureWhite
+import com.example.ui.theme.SilverLineEnd
+import com.example.ui.theme.SilverLineStart
 import com.example.ui.theme.StatusResolved
 import com.example.ui.theme.StatusUrgent
 import com.example.ui.viewmodel.AppTab
@@ -118,16 +129,21 @@ fun InicioScreen(
     onDeleteNote: (String) -> Unit,
     onSignOutClick: () -> Unit
 ) {
+    val colors = LexiaTheme.colors
     var editingNote by remember { mutableStateOf<LegalNote?>(null) }
     var showNewNoteDialog by remember { mutableStateOf(false) }
+
+    val conversationsList = (conversationsState as? UiState.Success)?.data.orEmpty()
+    val notesList = (notesState as? UiState.Success)?.data.orEmpty()
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(colors.bg),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
+        // Greeting & Role Header
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -141,16 +157,18 @@ fun InicioScreen(
                     ) {
                         Text(
                             text = "Bienvenido, ${userDisplayName.ifBlank { "Colega" }}",
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = MaterialTheme.colorScheme.onBackground,
+                            fontFamily = PlayfairDisplayFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 22.sp,
+                            color = colors.heading,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false)
                         )
                         if (isAdmin) {
                             Surface(
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                shape = RoundedCornerShape(10.dp),
+                                color = colors.tagGoldBg,
+                                shape = RoundedCornerShape(20.dp),
                                 modifier = Modifier
                                     .clickable { onNavigateTab(AppTab.ADMIN) }
                                     .testTag("admin_role_badge")
@@ -163,13 +181,13 @@ fun InicioScreen(
                                     Icon(
                                         imageVector = Icons.Filled.AdminPanelSettings,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(14.dp)
+                                        tint = colors.tagGoldInk,
+                                        modifier = Modifier.size(13.dp)
                                     )
                                     Text(
                                         text = "Administrador",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                        color = colors.tagGoldInk
                                     )
                                 }
                             }
@@ -180,7 +198,7 @@ fun InicioScreen(
                         Text(
                             text = "$userEmail • $roleTag (${userProfile.shortLabel})",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = colors.muted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -195,38 +213,39 @@ fun InicioScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.Logout,
                         contentDescription = stringResource(R.string.sign_out),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = colors.muted
                     )
                 }
             }
         }
 
-        // Hero Banner Card (LexiaPy Navy Institutional Gradient)
+        // Editorial Hero Banner matching HTML .hero (visual_principal_hero)
         item {
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = NavyPrimary),
-                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = if (colors.isDark) colors.bg else Color(0xFF1C1B19),
+                border = BorderStroke(1.dp, colors.line.copy(alpha = 0.5f)),
+                shadowElevation = 5.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Box(modifier = Modifier.fillMaxWidth()) {
                     Image(
-                        painter = painterResource(id = R.drawable.img_lexia_banner_1795106359391),
-                        contentDescription = "Banner LexIA Paraguay",
+                        painter = painterResource(id = R.drawable.visual_principal_hero),
+                        contentDescription = "LexIAParaguay Estudio Jurídico",
+                        contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .matchParentSize()
-                            .clip(RoundedCornerShape(16.dp)),
-                        contentScale = ContentScale.Crop,
-                        alpha = 0.22f
+                            .clip(RoundedCornerShape(18.dp))
                     )
                     Box(
                         modifier = Modifier
                             .matchParentSize()
                             .background(
                                 Brush.horizontalGradient(
-                                    colors = listOf(
-                                        NavyPrimary.copy(alpha = 0.94f),
-                                        NavySecondary.copy(alpha = 0.85f)
+                                    colorStops = arrayOf(
+                                        0.0f to colors.visualScrimStart,
+                                        0.58f to colors.visualScrimMid,
+                                        1.0f to colors.visualScrimEnd
                                     )
                                 )
                             )
@@ -234,67 +253,113 @@ fun InicioScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(20.dp),
+                            .padding(22.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Filled.AutoAwesome,
-                                contentDescription = null,
-                                tint = PureWhite,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "ASISTENTE JURÍDICO IA • ${userProfile.shortLabel.uppercase()}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = PureWhite.copy(alpha = 0.9f)
-                            )
-                        }
+                        Text(
+                            text = "ESTUDIO JURÍDICO CORPORATIVO · ${userProfile.shortLabel.uppercase()}",
+                            style = LexiaEyebrowStyle,
+                            color = colors.visualEyebrow
+                        )
                         Text(
                             text = appGlobalConfig.welcomeHeadline.ifBlank {
-                                "Consulta normativa y estrategia procesal paraguaya"
+                                "Inteligencia jurídica. Visión estratégica."
                             },
-                            style = MaterialTheme.typography.titleLarge,
+                            fontFamily = PlayfairDisplayFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 25.sp,
+                            lineHeight = 30.sp,
                             color = PureWhite
                         )
                         Text(
-                            text = "Conversaciones multi-turno fundamentadas en el BACN, Códigos vigentes y Acordadas de la CSJ.",
+                            text = "Consultas multi-turno fundamentadas en el BACN, Códigos vigentes y Acordadas de la CSJ.",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = PureWhite.copy(alpha = 0.85f)
+                            color = Color(0xFFE2E9F0)
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Button(
-                            onClick = onStartNewChat,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = PureWhite,
-                                contentColor = NavyPrimary
-                            ),
-                            shape = RoundedCornerShape(12.dp),
+                        Box(
                             modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .testTag("hero_start_chat_button")
+                                .width(56.dp)
+                                .height(2.dp)
+                                .background(
+                                    Brush.horizontalGradient(listOf(SilverLineStart, SilverLineEnd))
+                                )
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.ChatBubbleOutline,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
+                            LexiaSilverGradientButton(
+                                text = "Iniciar nueva consulta",
+                                icon = Icons.Filled.ChatBubbleOutline,
+                                onClick = onStartNewChat,
+                                modifier = Modifier.testTag("hero_start_chat_button")
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Iniciar nueva consulta", fontWeight = FontWeight.Bold)
                         }
                     }
                 }
             }
         }
 
-        // Despacho & LexiaPy Modules Quick Grid
+        // 4-Metric Editorial Grid matching HTML .g4
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = "Gestión del Despacho Jurídico",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    LexiaMetricTile(
+                        title = "Expedientes",
+                        value = "$casesCount",
+                        subtitle = "Gestión del despacho",
+                        icon = Icons.Filled.Folder,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onOpenDespachoTab(0) }
+                    )
+                    LexiaMetricTile(
+                        title = "Plazos urgentes",
+                        value = "$urgentDeadlinesCount",
+                        subtitle = if (urgentDeadlinesCount > 0) "Vencen <= 3 días" else "Términos al día",
+                        icon = Icons.Filled.CalendarMonth,
+                        iconTint = if (urgentDeadlinesCount > 0) colors.tagRedInk else colors.tagGreenInk,
+                        iconContainerColor = if (urgentDeadlinesCount > 0) colors.tagRedBg else colors.tagGreenBg,
+                        valueColor = if (urgentDeadlinesCount > 0) colors.tagRedInk else colors.heading,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onOpenDespachoTab(1) }
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    LexiaMetricTile(
+                        title = "Consultas IA",
+                        value = "${conversationsList.size}",
+                        subtitle = "${notesList.size} notas guardadas",
+                        icon = Icons.Filled.AutoAwesome,
+                        iconTint = colors.tagGoldInk,
+                        iconContainerColor = colors.tagGoldBg,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onNavigateTab(AppTab.CHAT) }
+                    )
+                    LexiaMetricTile(
+                        title = "Normas PY",
+                        value = "${ParaguayanLawData.paraguayanLaws.size}",
+                        subtitle = "Catálogo paraguayo",
+                        icon = Icons.AutoMirrored.Filled.MenuBook,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onOpenLawsTab(0) }
+                    )
+                }
+            }
+        }
+
+        // Accesos de Trabajo (Despacho Shortcuts)
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                LexiaSectionHeader(
+                    title = "Accesos de trabajo",
+                    subtitleRight = "Herramientas principales"
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -303,8 +368,8 @@ fun InicioScreen(
                     DespachoShortcutCard(
                         title = "Expedientes",
                         badge = "$casesCount causas",
-                        badgeColor = MaterialTheme.colorScheme.primary,
                         icon = Icons.Filled.Folder,
+                        tone = LexiaTagTone.NEUTRAL,
                         modifier = Modifier
                             .weight(1f)
                             .testTag("home_shortcut_cases"),
@@ -317,8 +382,8 @@ fun InicioScreen(
                         } else {
                             "Al día"
                         },
-                        badgeColor = if (urgentDeadlinesCount > 0) StatusUrgent else StatusResolved,
                         icon = Icons.Filled.CalendarMonth,
+                        tone = if (urgentDeadlinesCount > 0) LexiaTagTone.RED else LexiaTagTone.GREEN,
                         modifier = Modifier
                             .weight(1f)
                             .testTag("home_shortcut_deadlines"),
@@ -331,9 +396,9 @@ fun InicioScreen(
                 ) {
                     DespachoShortcutCard(
                         title = "Leyes y CSJ",
-                        badge = "15 artículos",
-                        badgeColor = MaterialTheme.colorScheme.secondary,
-                        icon = Icons.Filled.MenuBook,
+                        badge = "${ParaguayanLawData.paraguayanLaws.size} artículos",
+                        icon = Icons.AutoMirrored.Filled.MenuBook,
+                        tone = LexiaTagTone.GOLD,
                         modifier = Modifier
                             .weight(1f)
                             .testTag("home_shortcut_laws"),
@@ -342,8 +407,8 @@ fun InicioScreen(
                     DespachoShortcutCard(
                         title = "Reportes",
                         badge = "CSV / Informe",
-                        badgeColor = MaterialTheme.colorScheme.primary,
                         icon = Icons.Filled.Analytics,
+                        tone = LexiaTagTone.NEUTRAL,
                         modifier = Modifier
                             .weight(1f)
                             .testTag("home_shortcut_reports"),
@@ -356,51 +421,39 @@ fun InicioScreen(
         // Quick Prompt Templates
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = "Consultas frecuentes",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground
+                LexiaSectionHeader(
+                    title = "Consultas frecuentes",
+                    subtitleRight = "Plantillas IA"
                 )
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(ParaguayanLegalCatalog.promptTemplates) { template ->
-                        Card(
-                            shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
+                        LexiaSurfaceCard(
+                            onClick = {
+                                onRunPromptTemplate(template.prompt, template.topicTag)
+                            },
                             modifier = Modifier
-                                .width(236.dp)
-                                .clickable {
-                                    onRunPromptTemplate(template.prompt, template.topicTag)
-                                }
+                                .width(244.dp)
                                 .testTag("prompt_template_${template.topicTag.lowercase()}")
                         ) {
                             Column(
                                 modifier = Modifier.padding(14.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Surface(
-                                    color = MaterialTheme.colorScheme.primaryContainer,
-                                    shape = RoundedCornerShape(8.dp)
-                                ) {
-                                    Text(
-                                        text = template.topicTag,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                    )
-                                }
+                                LexiaTagPill(
+                                    text = template.topicTag,
+                                    tone = LexiaTagTone.GOLD
+                                )
                                 Text(
                                     text = template.title,
                                     style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onSurface,
+                                    color = colors.heading,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = template.prompt,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = colors.muted,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -414,23 +467,11 @@ fun InicioScreen(
         // Official Portals Quick Row
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Portales Oficiales",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    TextButton(
-                        onClick = { onOpenDespachoTab(2) },
-                        modifier = Modifier.testTag("view_all_portals_button")
-                    ) {
-                        Text("Ver todos")
-                    }
-                }
+                LexiaSectionHeader(
+                    title = "Portales Oficiales",
+                    actionLabel = "Ver todos",
+                    onAction = { onOpenDespachoTab(2) }
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -438,7 +479,7 @@ fun InicioScreen(
                     QuickPortalCard(
                         title = "Legislación BACN",
                         subtitle = "Leyes y Códigos",
-                        icon = Icons.Filled.MenuBook,
+                        icon = Icons.AutoMirrored.Filled.MenuBook,
                         modifier = Modifier
                             .weight(1f)
                             .testTag("quick_portal_bacn"),
@@ -457,37 +498,56 @@ fun InicioScreen(
             }
         }
 
-        if (appGlobalConfig.maintenanceNotice.isNotBlank()) {
-            item {
-                Surface(
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Campaign,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.secondary,
-                            modifier = Modifier.size(18.dp)
+        // Entorno Institucional (3 feature photo cards matching HTML)
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                LexiaSectionHeader(title = "Entorno institucional")
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    item {
+                        LexiaFeaturePhotoCard(
+                            imageRes = R.drawable.visual_despacho_ejecutivo,
+                            title = "Espacios ejecutivos",
+                            subtitle = "Una experiencia de trabajo profesional y organizada.",
+                            modifier = Modifier.width(248.dp),
+                            onClick = { onOpenDespachoTab(0) }
                         )
-                        Text(
-                            text = appGlobalConfig.maintenanceNotice,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                    }
+                    item {
+                        LexiaFeaturePhotoCard(
+                            imageRes = R.drawable.visual_estrategia_legal,
+                            title = "Estrategia legal",
+                            subtitle = "Herramientas para decisiones jurídicas informadas.",
+                            modifier = Modifier.width(248.dp),
+                            onClick = { onOpenLawsTab(0) }
+                        )
+                    }
+                    item {
+                        LexiaFeaturePhotoCard(
+                            imageRes = R.drawable.visual_reportes_empresas,
+                            title = "Empresas y clientes",
+                            subtitle = "Soluciones jurídicas para organizaciones.",
+                            modifier = Modifier.width(248.dp),
+                            onClick = { onNavigateTab(AppTab.REPORTES) }
                         )
                     }
                 }
             }
         }
 
-        // BACN Favorites Section (Perfil del Usuario)
+        // Galería de Identidad Corporativa (3 verified photos from HTML)
         item {
-            SectionHeaderRow(
+            LexiaPhotoGallerySection()
+        }
+
+        if (appGlobalConfig.maintenanceNotice.isNotBlank()) {
+            item {
+                LexiaCalloutBanner(text = appGlobalConfig.maintenanceNotice)
+            }
+        }
+
+        // BACN Favorites Section
+        item {
+            LexiaSectionHeader(
                 title = "Leyes Favoritas de la BACN",
                 actionLabel = "Explorar BACN",
                 onAction = { onOpenLawsTab(1) }
@@ -508,9 +568,7 @@ fun InicioScreen(
                 }
             }
             is UiState.Error -> {
-                item {
-                    ErrorNoticeCard(message = bacnFavoritesState.message)
-                }
+                item { ErrorNoticeCard(message = bacnFavoritesState.message) }
             }
             is UiState.Success -> {
                 val favs = bacnFavoritesState.data
@@ -518,15 +576,12 @@ fun InicioScreen(
                     item {
                         EmptySectionCard(
                             title = "Aún no tienes leyes BACN guardadas",
-                            subtitle = "En Leyes PY -> Portales BACN o desde el navegador integrado toca la estrella para guardar tus leyes de consulta frecuente."
+                            subtitle = "En Leyes -> Portales BACN o desde el navegador integrado toca la estrella para guardar tus leyes de consulta frecuente."
                         )
                     }
                 } else {
                     items(favs, key = { "fav_${it.id}" }) { fav ->
-                        Card(
-                            shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
+                        LexiaSurfaceCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("bacn_favorite_card_${fav.id}")
@@ -547,7 +602,7 @@ fun InicioScreen(
                                         Icon(
                                             imageVector = Icons.Filled.Star,
                                             contentDescription = null,
-                                            tint = Color(0xFFD97706),
+                                            tint = colors.gold,
                                             modifier = Modifier.size(18.dp)
                                         )
                                         Spacer(modifier = Modifier.width(8.dp))
@@ -555,13 +610,14 @@ fun InicioScreen(
                                             Text(
                                                 text = fav.title,
                                                 style = MaterialTheme.typography.titleSmall,
+                                                color = colors.heading,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                             Text(
                                                 text = "${fav.lawCodeOrArticle.ifBlank { fav.category }} • ${fav.url}",
                                                 style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                color = colors.muted,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
@@ -576,7 +632,7 @@ fun InicioScreen(
                                         Icon(
                                             imageVector = Icons.Filled.DeleteOutline,
                                             contentDescription = "Quitar favorito",
-                                            tint = MaterialTheme.colorScheme.error
+                                            tint = colors.tagRedInk
                                         )
                                     }
                                 }
@@ -586,6 +642,11 @@ fun InicioScreen(
                                 ) {
                                     OutlinedButton(
                                         onClick = { onOpenUrl(fav.url, fav.title) },
+                                        border = BorderStroke(1.dp, colors.line),
+                                        colors = ButtonDefaults.outlinedButtonColors(
+                                            containerColor = colors.softSurface,
+                                            contentColor = colors.softBtnInk
+                                        ),
                                         shape = RoundedCornerShape(10.dp),
                                         modifier = Modifier.weight(1f)
                                     ) {
@@ -621,10 +682,10 @@ fun InicioScreen(
                 val publishedNotices = officialNoticesState.data.filter { it.published }
                 if (publishedNotices.isNotEmpty() || isAdmin) {
                     item {
-                        SectionHeaderRow(
+                        LexiaSectionHeader(
                             title = "Comunicados oficiales",
-                            actionLabel = if (isAdmin) "Gestionar" else "",
-                            onAction = { if (isAdmin) onNavigateTab(AppTab.ADMIN) }
+                            actionLabel = if (isAdmin) "Gestionar" else null,
+                            onAction = if (isAdmin) { { onNavigateTab(AppTab.ADMIN) } } else null
                         )
                     }
                 }
@@ -637,11 +698,8 @@ fun InicioScreen(
                     }
                 } else if (publishedNotices.isNotEmpty()) {
                     items(publishedNotices, key = { "home_notice_${it.id}" }) { notice ->
-                        Card(
-                            shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f)),
+                        LexiaSurfaceCard(
+                            borderColor = colors.gold.copy(alpha = 0.6f),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("official_notice_card_${notice.id}")
@@ -650,30 +708,30 @@ fun InicioScreen(
                                 modifier = Modifier.padding(14.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                AssistChip(
-                                    onClick = {},
-                                    label = { Text(notice.sourceLabel) },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Filled.Campaign,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(14.dp)
-                                        )
-                                    },
-                                    colors = AssistChipDefaults.assistChipColors(
-                                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                        labelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Campaign,
+                                        contentDescription = null,
+                                        tint = colors.gold,
+                                        modifier = Modifier.size(16.dp)
                                     )
-                                )
+                                    LexiaTagPill(
+                                        text = notice.sourceLabel,
+                                        tone = LexiaTagTone.GOLD
+                                    )
+                                }
                                 Text(
                                     text = notice.title,
                                     style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = colors.heading
                                 )
                                 Text(
                                     text = notice.body,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = colors.muted
                                 )
                                 val url = notice.targetUrl?.trim()
                                 if (!url.isNullOrBlank()) {
@@ -684,10 +742,11 @@ fun InicioScreen(
                                         Icon(
                                             imageVector = Icons.Filled.OpenInBrowser,
                                             contentDescription = null,
+                                            tint = colors.eyebrowGold,
                                             modifier = Modifier.size(16.dp)
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Abrir enlace oficial")
+                                        Text("Abrir enlace oficial", color = colors.eyebrowGold)
                                     }
                                 }
                             }
@@ -696,16 +755,14 @@ fun InicioScreen(
                 }
             }
             is UiState.Error -> {
-                item {
-                    ErrorNoticeCard(message = officialNoticesState.message)
-                }
+                item { ErrorNoticeCard(message = officialNoticesState.message) }
             }
             is UiState.Loading -> Unit
         }
 
         // Recent Conversations
         item {
-            SectionHeaderRow(
+            LexiaSectionHeader(
                 title = "Consultas recientes",
                 actionLabel = "Abrir chat",
                 onAction = { onNavigateTab(AppTab.CHAT) }
@@ -726,9 +783,7 @@ fun InicioScreen(
                 }
             }
             is UiState.Error -> {
-                item {
-                    ErrorNoticeCard(message = conversationsState.message)
-                }
+                item { ErrorNoticeCard(message = conversationsState.message) }
             }
             is UiState.Success -> {
                 val recent = conversationsState.data.take(3)
@@ -741,14 +796,10 @@ fun InicioScreen(
                     }
                 } else {
                     items(recent, key = { "conv_${it.id}" }) { conv ->
-                        Card(
-                            shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
+                        LexiaSurfaceCard(
+                            onClick = { onOpenConversation(conv.id) },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { onOpenConversation(conv.id) }
                                 .testTag("recent_conv_${conv.id}")
                         ) {
                             Row(
@@ -760,14 +811,14 @@ fun InicioScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(40.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(colors.metricIconBg),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = Icons.Filled.ChatBubbleOutline,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
+                                        tint = colors.metricIconInk,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -776,6 +827,7 @@ fun InicioScreen(
                                     Text(
                                         text = conv.title,
                                         style = MaterialTheme.typography.titleSmall,
+                                        color = colors.heading,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -783,7 +835,7 @@ fun InicioScreen(
                                         Text(
                                             text = conv.lastMessagePreview,
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            color = colors.muted,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -792,7 +844,7 @@ fun InicioScreen(
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                     contentDescription = "Abrir conversación",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    tint = colors.muted
                                 )
                             }
                         }
@@ -810,12 +862,19 @@ fun InicioScreen(
             ) {
                 Text(
                     text = "Notas jurídicas guardadas",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground
+                    fontFamily = PlayfairDisplayFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 19.sp,
+                    color = colors.heading
                 )
                 OutlinedButton(
                     onClick = { showNewNoteDialog = true },
-                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, colors.line),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = colors.card,
+                        contentColor = colors.ink
+                    ),
+                    shape = RoundedCornerShape(10.dp),
                     modifier = Modifier
                         .heightIn(min = 48.dp)
                         .testTag("add_manual_note_button")
@@ -841,9 +900,7 @@ fun InicioScreen(
                 }
             }
             is UiState.Error -> {
-                item {
-                    ErrorNoticeCard(message = notesState.message)
-                }
+                item { ErrorNoticeCard(message = notesState.message) }
             }
             is UiState.Success -> {
                 if (notesState.data.isEmpty()) {
@@ -855,11 +912,7 @@ fun InicioScreen(
                     }
                 } else {
                     items(notesState.data, key = { "note_${it.id}" }) { note ->
-                        Card(
-                            shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
+                        LexiaSurfaceCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("legal_note_card_${note.id}")
@@ -873,21 +926,21 @@ fun InicioScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    AssistChip(
-                                        onClick = {},
-                                        label = { Text(note.category) },
-                                        leadingIcon = {
-                                            Icon(
-                                                Icons.Filled.Bookmark,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(14.dp)
-                                            )
-                                        },
-                                        colors = AssistChipDefaults.assistChipColors(
-                                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                            labelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Filled.Bookmark,
+                                            contentDescription = null,
+                                            tint = colors.eyebrowGold,
+                                            modifier = Modifier.size(15.dp)
                                         )
-                                    )
+                                        LexiaTagPill(
+                                            text = note.category,
+                                            tone = LexiaTagTone.GOLD
+                                        )
+                                    }
                                     Row {
                                         IconButton(
                                             onClick = { editingNote = note },
@@ -898,7 +951,7 @@ fun InicioScreen(
                                             Icon(
                                                 imageVector = Icons.Filled.Edit,
                                                 contentDescription = "Editar nota",
-                                                tint = MaterialTheme.colorScheme.primary
+                                                tint = colors.ink
                                             )
                                         }
                                         IconButton(
@@ -910,7 +963,7 @@ fun InicioScreen(
                                             Icon(
                                                 imageVector = Icons.Filled.DeleteOutline,
                                                 contentDescription = "Eliminar nota",
-                                                tint = MaterialTheme.colorScheme.error
+                                                tint = colors.tagRedInk
                                             )
                                         }
                                     }
@@ -918,12 +971,12 @@ fun InicioScreen(
                                 Text(
                                     text = note.title,
                                     style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = colors.heading
                                 )
                                 Text(
                                     text = note.content,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = colors.muted,
                                     maxLines = 4,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -934,16 +987,29 @@ fun InicioScreen(
             }
         }
 
-        // Official Footer
+        // Official Footer matching HTML .footer
         item {
-            Text(
-                text = "${stringResource(R.string.official_reference)} | Impulsado por Gemini",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Surface(
+                color = Color.Transparent,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 8.dp, bottom = 16.dp)
-            )
+                    .padding(top = 6.dp, bottom = 14.dp)
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(colors.line)
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "${stringResource(R.string.official_reference)} · Estudio Jurídico Corporativo",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.muted
+                    )
+                }
+            }
         }
     }
 
@@ -967,34 +1033,39 @@ fun InicioScreen(
 private fun DespachoShortcutCard(
     title: String,
     badge: String,
-    badgeColor: Color,
     icon: ImageVector,
+    tone: LexiaTagTone,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
-        modifier = modifier.clickable(onClick = onClick)
+    val colors = LexiaTheme.colors
+    val (badgeBg, badgeInk) = when (tone) {
+        LexiaTagTone.RED -> colors.tagRedBg to colors.tagRedInk
+        LexiaTagTone.GREEN -> colors.tagGreenBg to colors.tagGreenInk
+        LexiaTagTone.GOLD -> colors.tagGoldBg to colors.tagGoldInk
+        LexiaTagTone.NEUTRAL -> colors.metricIconBg to colors.metricIconInk
+    }
+
+    LexiaSurfaceCard(
+        onClick = onClick,
+        modifier = modifier
     ) {
         Row(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(13.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
                     .size(36.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(badgeColor.copy(alpha = 0.12f)),
+                    .background(badgeBg),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = badgeColor,
-                    modifier = Modifier.size(19.dp)
+                    tint = badgeInk,
+                    modifier = Modifier.size(18.dp)
                 )
             }
             Spacer(modifier = Modifier.width(10.dp))
@@ -1003,7 +1074,7 @@ private fun DespachoShortcutCard(
                     text = title,
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = colors.heading,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1011,7 +1082,7 @@ private fun DespachoShortcutCard(
                     text = badge,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = badgeColor,
+                    color = if (tone == LexiaTagTone.NEUTRAL) colors.muted else badgeInk,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1028,12 +1099,10 @@ private fun QuickPortalCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
-        modifier = modifier.clickable(onClick = onClick)
+    val colors = LexiaTheme.colors
+    LexiaSurfaceCard(
+        onClick = onClick,
+        modifier = modifier
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
@@ -1043,59 +1112,37 @@ private fun QuickPortalCard(
                 modifier = Modifier
                     .size(38.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
+                    .background(colors.metricIconBg),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = colors.metricIconInk,
                     modifier = Modifier.size(20.dp)
                 )
             }
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface
+                color = colors.heading
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = colors.muted
             )
-        }
-    }
-}
-
-@Composable
-private fun SectionHeaderRow(
-    title: String,
-    actionLabel: String,
-    onAction: () -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onBackground
-        )
-        if (actionLabel.isNotBlank()) {
-            TextButton(onClick = onAction) {
-                Text(actionLabel)
-            }
         }
     }
 }
 
 @Composable
 private fun EmptySectionCard(title: String, subtitle: String) {
+    val colors = LexiaTheme.colors
     Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+        color = colors.card,
         shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, colors.line),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -1105,12 +1152,12 @@ private fun EmptySectionCard(title: String, subtitle: String) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface
+                color = colors.heading
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = colors.muted
             )
         }
     }
@@ -1118,15 +1165,17 @@ private fun EmptySectionCard(title: String, subtitle: String) {
 
 @Composable
 internal fun ErrorNoticeCard(message: String) {
+    val colors = LexiaTheme.colors
     Surface(
-        color = MaterialTheme.colorScheme.errorContainer,
+        color = colors.tagRedBg,
         shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, colors.tagRedInk.copy(alpha = 0.35f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Text(
             text = message,
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onErrorContainer,
+            color = colors.tagRedInk,
             modifier = Modifier.padding(14.dp)
         )
     }
@@ -1138,22 +1187,32 @@ private fun LegalNoteEditorDialog(
     onDismiss: () -> Unit,
     onConfirm: (title: String, content: String, category: String) -> Unit
 ) {
+    val colors = LexiaTheme.colors
     var title by remember { mutableStateOf(initialNote?.title ?: "") }
     var category by remember { mutableStateOf(initialNote?.category ?: "Consulta IA") }
     var content by remember { mutableStateOf(initialNote?.content ?: "") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = colors.card,
         title = {
-            Text(if (initialNote == null) "Nueva nota jurídica" else "Editar nota jurídica")
+            Text(
+                text = if (initialNote == null) "Nueva nota jurídica" else "Editar nota jurídica",
+                fontFamily = PlayfairDisplayFamily,
+                color = colors.heading
+            )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it.take(160) },
                     label = { Text("Título") },
                     singleLine = true,
+                    shape = RoundedCornerShape(10.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("note_title_input")
@@ -1163,6 +1222,7 @@ private fun LegalNoteEditorDialog(
                     onValueChange = { category = it.take(60) },
                     label = { Text("Materia (ej. Civil, Laboral, BACN)") },
                     singleLine = true,
+                    shape = RoundedCornerShape(10.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("note_category_input")
@@ -1173,6 +1233,7 @@ private fun LegalNoteEditorDialog(
                     label = { Text("Contenido jurídico") },
                     minLines = 4,
                     maxLines = 8,
+                    shape = RoundedCornerShape(10.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("note_content_input")
@@ -1183,6 +1244,7 @@ private fun LegalNoteEditorDialog(
             Button(
                 onClick = { onConfirm(title, content, category) },
                 enabled = title.isNotBlank() && content.isNotBlank(),
+                shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.testTag("save_note_dialog_button")
             ) {
                 Text("Guardar")

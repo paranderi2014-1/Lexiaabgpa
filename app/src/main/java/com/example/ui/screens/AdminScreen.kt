@@ -17,8 +17,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AdminPanelSettings
@@ -30,16 +32,13 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +48,7 @@ import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -63,8 +63,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.model.AdminConfig
 import com.example.data.model.AppGlobalConfig
 import com.example.data.model.AppRole
@@ -73,6 +75,14 @@ import com.example.data.model.DeadlineRecord
 import com.example.data.model.OfficialNotice
 import com.example.data.model.UiState
 import com.example.data.model.UserAccountProfile
+import com.example.ui.components.LexiaSectionHeader
+import com.example.ui.components.LexiaSurfaceCard
+import com.example.ui.components.LexiaTagPill
+import com.example.ui.components.LexiaTagTone
+import com.example.ui.theme.LexiaEyebrowStyle
+import com.example.ui.theme.LexiaMetricNumberStyle
+import com.example.ui.theme.LexiaTheme
+import com.example.ui.theme.PlayfairDisplayFamily
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -102,31 +112,50 @@ fun AdminScreen(
     ) -> Unit,
     onOpenDespachoCases: () -> Unit
 ) {
+    val colors = LexiaTheme.colors
     var selectedSubTab by rememberSaveable { mutableIntStateOf(0) }
     var editingNotice by remember { mutableStateOf<OfficialNotice?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.bg)
+    ) {
         PrimaryTabRow(
             selectedTabIndex = selectedSubTab,
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = colors.topbar,
+            contentColor = colors.heading,
+            indicator = {
+                TabRowDefaults.PrimaryIndicator(
+                    modifier = Modifier.tabIndicatorOffset(selectedSubTab),
+                    color = colors.gold
+                )
+            },
+            divider = { HorizontalDivider(color = colors.line) }
         ) {
             Tab(
                 selected = selectedSubTab == 0,
                 onClick = { selectedSubTab = 0 },
-                text = { Text("Contenido", maxLines = 1) },
+                selectedContentColor = colors.heading,
+                unselectedContentColor = colors.muted,
+                text = { Text("Contenido", maxLines = 1, fontWeight = FontWeight.SemiBold) },
                 modifier = Modifier.testTag("admin_subtab_content")
             )
             Tab(
                 selected = selectedSubTab == 1,
                 onClick = { selectedSubTab = 1 },
-                text = { Text("Usuarios", maxLines = 1) },
+                selectedContentColor = colors.heading,
+                unselectedContentColor = colors.muted,
+                text = { Text("Usuarios", maxLines = 1, fontWeight = FontWeight.SemiBold) },
                 modifier = Modifier.testTag("admin_subtab_users")
             )
             Tab(
                 selected = selectedSubTab == 2,
                 onClick = { selectedSubTab = 2 },
-                text = { Text("Casos y Config", maxLines = 1) },
+                selectedContentColor = colors.heading,
+                unselectedContentColor = colors.muted,
+                text = { Text("Casos y Config", maxLines = 1, fontWeight = FontWeight.SemiBold) },
                 modifier = Modifier.testTag("admin_subtab_config")
             )
         }
@@ -179,15 +208,18 @@ private fun AdminContentSubTab(
     onEditNotice: (OfficialNotice) -> Unit,
     onDeleteNotice: (String) -> Unit
 ) {
+    val colors = LexiaTheme.colors
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.bg),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+            LexiaSurfaceCard(
+                containerColor = colors.softSurface,
+                borderColor = colors.gold.copy(alpha = 0.65f),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -200,13 +232,13 @@ private fun AdminContentSubTab(
                         modifier = Modifier
                             .size(50.dp)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.22f)),
+                            .background(colors.tagGoldBg),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Filled.AdminPanelSettings,
                             contentDescription = "Administrador",
-                            tint = MaterialTheme.colorScheme.secondary,
+                            tint = colors.eyebrowGold,
                             modifier = Modifier.size(28.dp)
                         )
                     }
@@ -216,26 +248,28 @@ private fun AdminContentSubTab(
                             Icon(
                                 imageVector = Icons.Filled.VerifiedUser,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.secondary,
-                                modifier = Modifier.size(16.dp)
+                                tint = colors.eyebrowGold,
+                                modifier = Modifier.size(15.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "ADMINISTRADOR PRINCIPAL",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.secondary
+                                style = LexiaEyebrowStyle,
+                                color = colors.eyebrowGold
                             )
                         }
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = AdminConfig.ADMIN_NAME,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                            fontFamily = PlayfairDisplayFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 20.sp,
+                            color = colors.heading
                         )
                         Text(
                             text = AdminConfig.ADMIN_EMAIL,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                            color = colors.muted
                         )
                     }
                 }
@@ -275,29 +309,32 @@ private fun AdminContentSubTab(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Comunicados y Avisos Oficiales",
-                        style = MaterialTheme.typography.titleMedium
+                        fontFamily = PlayfairDisplayFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 18.sp,
+                        color = colors.heading
                     )
                     Text(
                         text = "Crea y modifica contenido visible en el Inicio de los usuarios.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = colors.muted
                     )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Button(
                     onClick = onNewNotice,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.secondary,
-                        contentColor = MaterialTheme.colorScheme.onSecondary
+                        containerColor = colors.primaryBtnBg,
+                        contentColor = colors.primaryBtnText
                     ),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(10.dp),
                     modifier = Modifier
                         .heightIn(min = 48.dp)
                         .testTag("admin_new_notice_button")
                 ) {
                     Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Publicar")
+                    Text("Publicar", fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -311,7 +348,7 @@ private fun AdminContentSubTab(
                             .padding(24.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator()
+                        CircularProgressIndicator(color = colors.gold)
                     }
                 }
             }
@@ -321,9 +358,8 @@ private fun AdminContentSubTab(
             is UiState.Success -> {
                 if (noticesState.data.isEmpty()) {
                     item {
-                        Surface(
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                            shape = RoundedCornerShape(16.dp),
+                        LexiaSurfaceCard(
+                            containerColor = colors.softSurface,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -332,22 +368,20 @@ private fun AdminContentSubTab(
                             ) {
                                 Text(
                                     text = "Aún no hay comunicados publicados",
-                                    style = MaterialTheme.typography.titleSmall
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = colors.heading
                                 )
                                 Text(
                                     text = "Toca \"Publicar\" para difundir acordadas de la CSJ, leyes nuevas del BACN o novedades institucionales.",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = colors.muted
                                 )
                             }
                         }
                     }
                 } else {
                     items(noticesState.data, key = { "admin_notice_${it.id}" }) { notice ->
-                        Card(
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
+                        LexiaSurfaceCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("admin_notice_card_${notice.id}")
@@ -365,40 +399,23 @@ private fun AdminContentSubTab(
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        AssistChip(
-                                            onClick = {},
-                                            label = { Text(notice.sourceLabel) },
-                                            leadingIcon = {
-                                                Icon(
-                                                    Icons.Filled.Campaign,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(14.dp)
-                                                )
-                                            },
-                                            colors = AssistChipDefaults.assistChipColors(
-                                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                                labelColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(
+                                                Icons.Filled.Campaign,
+                                                contentDescription = null,
+                                                tint = colors.eyebrowGold,
+                                                modifier = Modifier.size(15.dp)
                                             )
-                                        )
-                                        Surface(
-                                            color = if (notice.published) {
-                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                                            } else {
-                                                MaterialTheme.colorScheme.surfaceVariant
-                                            },
-                                            shape = RoundedCornerShape(8.dp)
-                                        ) {
-                                            Text(
-                                                text = if (notice.published) "Publicado" else "Borrador",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = if (notice.published) {
-                                                    MaterialTheme.colorScheme.primary
-                                                } else {
-                                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                                },
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            LexiaTagPill(
+                                                text = notice.sourceLabel,
+                                                tone = LexiaTagTone.GOLD
                                             )
                                         }
+                                        LexiaTagPill(
+                                            text = if (notice.published) "Publicado" else "Borrador",
+                                            tone = if (notice.published) LexiaTagTone.GREEN else LexiaTagTone.NEUTRAL
+                                        )
                                     }
 
                                     Row {
@@ -409,7 +426,7 @@ private fun AdminContentSubTab(
                                             Icon(
                                                 imageVector = Icons.Filled.Edit,
                                                 contentDescription = "Editar aviso",
-                                                tint = MaterialTheme.colorScheme.primary
+                                                tint = colors.eyebrowGold
                                             )
                                         }
                                         IconButton(
@@ -419,16 +436,22 @@ private fun AdminContentSubTab(
                                             Icon(
                                                 imageVector = Icons.Filled.DeleteOutline,
                                                 contentDescription = "Eliminar aviso",
-                                                tint = MaterialTheme.colorScheme.error
+                                                tint = colors.tagRedInk
                                             )
                                         }
                                     }
                                 }
-                                Text(text = notice.title, style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    text = notice.title,
+                                    fontFamily = PlayfairDisplayFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 16.sp,
+                                    color = colors.heading
+                                )
                                 Text(
                                     text = notice.body,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = colors.muted,
                                     maxLines = 3,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -446,20 +469,21 @@ private fun AdminUsersSubTab(
     userAccountsState: UiState<List<UserAccountProfile>>,
     onUpdateUserAccountRole: (account: UserAccountProfile, role: AppRole, active: Boolean) -> Unit
 ) {
+    val colors = LexiaTheme.colors
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.bg),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Text(
-                text = "Gestión de Usuarios y Roles",
-                style = MaterialTheme.typography.titleMedium
-            )
+            LexiaSectionHeader(title = "Gestión de Usuarios y Roles")
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = "Administra las cuentas registradas, asigna roles (Administrador, Abogado, Ciudadano) o habilita accesos.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = colors.muted
             )
         }
 
@@ -472,7 +496,7 @@ private fun AdminUsersSubTab(
                             .padding(24.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator()
+                        CircularProgressIndicator(color = colors.gold)
                     }
                 }
             }
@@ -483,14 +507,14 @@ private fun AdminUsersSubTab(
                 val accounts = userAccountsState.data
                 if (accounts.isEmpty()) {
                     item {
-                        Surface(
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                            shape = RoundedCornerShape(14.dp),
+                        LexiaSurfaceCard(
+                            containerColor = colors.softSurface,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
                                 text = "Los usuarios autenticados con Google aparecerán aquí automáticamente.",
                                 style = MaterialTheme.typography.bodySmall,
+                                color = colors.muted,
                                 modifier = Modifier.padding(16.dp)
                             )
                         }
@@ -499,12 +523,7 @@ private fun AdminUsersSubTab(
                     items(accounts, key = { it.userId.ifBlank { it.id } }) { account ->
                         val currentRole = AppRole.fromRaw(account.role)
                         val isPrimaryAdmin = account.email.equals(AdminConfig.ADMIN_EMAIL, ignoreCase = true)
-                        Card(
-                            shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
+                        LexiaSurfaceCard(modifier = Modifier.fillMaxWidth()) {
                             Column(
                                 modifier = Modifier.padding(14.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -521,20 +540,21 @@ private fun AdminUsersSubTab(
                                         Icon(
                                             imageVector = Icons.Filled.Person,
                                             contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary
+                                            tint = colors.eyebrowGold
                                         )
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
                                                 text = account.displayName.ifBlank { "Usuario" },
                                                 style = MaterialTheme.typography.titleSmall,
+                                                color = colors.heading,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                             Text(
                                                 text = account.email,
                                                 style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                color = colors.muted,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
@@ -554,8 +574,9 @@ private fun AdminUsersSubTab(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     AppRole.entries.forEach { roleOption ->
+                                        val isSelected = currentRole == roleOption
                                         FilterChip(
-                                            selected = currentRole == roleOption,
+                                            selected = isSelected,
                                             enabled = !isPrimaryAdmin,
                                             onClick = {
                                                 onUpdateUserAccountRole(account, roleOption, account.active)
@@ -567,12 +588,22 @@ private fun AdminUsersSubTab(
                                                         AppRole.ABOGADO -> "Abogado"
                                                         AppRole.CIUDADANO -> "Ciudadano"
                                                     },
-                                                    style = MaterialTheme.typography.labelSmall
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.SemiBold
                                                 )
                                             },
+                                            shape = RoundedCornerShape(8.dp),
+                                            border = FilterChipDefaults.filterChipBorder(
+                                                enabled = !isPrimaryAdmin,
+                                                selected = isSelected,
+                                                borderColor = colors.line,
+                                                selectedBorderColor = colors.tabActiveBg
+                                            ),
                                             colors = FilterChipDefaults.filterChipColors(
-                                                selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                                                containerColor = colors.softSurface,
+                                                labelColor = colors.tabInactiveInk,
+                                                selectedContainerColor = colors.tabActiveBg,
+                                                selectedLabelColor = colors.tabActiveInk
                                             )
                                         )
                                     }
@@ -599,6 +630,7 @@ private fun AdminCasesAndConfigSubTab(
     ) -> Unit,
     onOpenDespachoCases: () -> Unit
 ) {
+    val colors = LexiaTheme.colors
     var headline by remember { mutableStateOf(appGlobalConfig.welcomeHeadline) }
     var bacnUrl by remember { mutableStateOf(appGlobalConfig.bacnBaseUrl) }
     var supportEmail by remember { mutableStateOf(appGlobalConfig.supportEmail) }
@@ -616,32 +648,40 @@ private fun AdminCasesAndConfigSubTab(
     val urgentCount = deadlines.count { !it.completed && it.businessDaysRemaining <= 3 }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.bg),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            LexiaSurfaceCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Icon(Icons.Filled.Folder, contentDescription = null, tint = colors.eyebrowGold)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(text = "Supervisión de Casos y Plazos", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = "Supervisión de Casos y Plazos",
+                            fontFamily = PlayfairDisplayFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 17.sp,
+                            color = colors.heading
+                        )
                     }
                     Text(
                         text = "${cases.size} expedientes activos • ${deadlines.size} plazos agendados ($urgentCount urgentes <= 3 días).",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = colors.muted
                     )
-                    OutlinedButton(onClick = onOpenDespachoCases) {
+                    OutlinedButton(
+                        onClick = onOpenDespachoCases,
+                        border = BorderStroke(1.dp, colors.line),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.ink),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
                         Text("Ir a gestionar expedientes y plazos")
                     }
                 }
@@ -649,20 +689,21 @@ private fun AdminCasesAndConfigSubTab(
         }
 
         item {
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            LexiaSurfaceCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Settings, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Icon(Icons.Filled.Settings, contentDescription = null, tint = colors.eyebrowGold)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(text = "Configuración Global de la App", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = "Configuración Global de la App",
+                            fontFamily = PlayfairDisplayFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 17.sp,
+                            color = colors.heading
+                        )
                     }
                     OutlinedTextField(
                         value = headline,
@@ -697,13 +738,17 @@ private fun AdminCasesAndConfigSubTab(
                         onClick = {
                             onSaveAppGlobalConfig(headline, bacnUrl, supportEmail, maintenanceNotice)
                         },
-                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.primaryBtnBg,
+                            contentColor = colors.primaryBtnText
+                        ),
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
                             .testTag("admin_save_config_button")
                     ) {
-                        Text("Guardar configuración")
+                        Text("Guardar configuración", fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -717,25 +762,23 @@ private fun AdminMetricCard(
     value: String,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
-        modifier = modifier
-    ) {
+    val colors = LexiaTheme.colors
+    LexiaSurfaceCard(modifier = modifier) {
         Column(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
                 text = value,
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.primary
+                style = LexiaMetricNumberStyle,
+                color = colors.heading
             )
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = colors.muted
             )
         }
     }
@@ -753,6 +796,7 @@ private fun NoticeEditorDialog(
         published: Boolean
     ) -> Unit
 ) {
+    val colors = LexiaTheme.colors
     var title by remember { mutableStateOf(initialNotice?.title ?: "") }
     var sourceLabel by remember { mutableStateOf(initialNotice?.sourceLabel ?: "CSJ / BACN") }
     var targetUrl by remember { mutableStateOf(initialNotice?.targetUrl ?: "") }
@@ -761,11 +805,20 @@ private fun NoticeEditorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = colors.card,
         title = {
-            Text(if (initialNotice == null) "Publicar aviso oficial" else "Editar aviso oficial")
+            Text(
+                text = if (initialNotice == null) "Publicar aviso oficial" else "Editar aviso oficial",
+                fontFamily = PlayfairDisplayFamily,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.heading
+            )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it.take(160) },
@@ -806,7 +859,8 @@ private fun NoticeEditorDialog(
                 ) {
                     Text(
                         text = "Visible para todos los usuarios",
-                        style = MaterialTheme.typography.bodyMedium
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.ink
                     )
                     Switch(
                         checked = published,
@@ -827,6 +881,11 @@ private fun NoticeEditorDialog(
                     )
                 },
                 enabled = title.isNotBlank() && body.isNotBlank(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.primaryBtnBg,
+                    contentColor = colors.primaryBtnText
+                ),
+                shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.testTag("admin_notice_save_button")
             ) {
                 Text("Guardar")
@@ -834,7 +893,7 @@ private fun NoticeEditorDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar")
+                Text("Cancelar", color = colors.muted)
             }
         }
     )

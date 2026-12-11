@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,7 +36,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -44,14 +44,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.security.SecurityManager
-import com.example.ui.theme.AlertRedBg
-import com.example.ui.theme.AlertRedDeep
-import com.example.ui.theme.AlertRedMid
+import com.example.ui.theme.LexiaTheme
+import com.example.ui.theme.PlayfairDisplayFamily
 import com.example.ui.theme.StatusResolved
 import com.example.ui.theme.StatusUrgent
-import com.example.ui.theme.VaultGreenBg
-import com.example.ui.theme.VaultGreenDeep
-import com.example.ui.theme.VaultGreenMid
+import kotlinx.coroutines.delay
 
 @Composable
 fun SecurityDialog(
@@ -60,6 +57,7 @@ fun SecurityDialog(
     onUnlockWithPin: (String) -> Boolean,
     onLockVault: () -> Unit
 ) {
+    val colors = LexiaTheme.colors
     var pinInput by remember { mutableStateOf("") }
     var pinError by remember { mutableStateOf(false) }
 
@@ -76,6 +74,7 @@ fun SecurityDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = colors.card,
         title = {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -89,18 +88,20 @@ fun SecurityDialog(
                     Icon(
                         imageVector = Icons.Default.Shield,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = colors.eyebrowGold,
                         modifier = Modifier.size(22.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Ciberseguridad & Privacidad",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp
+                        fontFamily = PlayfairDisplayFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.heading,
+                        fontSize = 17.sp
                     )
                 }
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Default.Close, contentDescription = "Cerrar")
+                    Icon(Icons.Default.Close, contentDescription = "Cerrar", tint = colors.muted)
                 }
             }
         },
@@ -113,9 +114,13 @@ fun SecurityDialog(
             ) {
                 Card(
                     colors = CardDefaults.cardColors(
-                        containerColor = if (isVaultUnlocked) VaultGreenBg else AlertRedBg
+                        containerColor = if (isVaultUnlocked) colors.tagGreenBg else colors.tagRedBg
                     ),
-                    shape = RoundedCornerShape(10.dp)
+                    border = BorderStroke(
+                        1.dp,
+                        (if (isVaultUnlocked) colors.tagGreenInk else colors.tagRedInk).copy(alpha = 0.25f)
+                    ),
+                    shape = RoundedCornerShape(12.dp)
                 ) {
                     Row(
                         modifier = Modifier
@@ -126,7 +131,7 @@ fun SecurityDialog(
                         Icon(
                             imageVector = if (isVaultUnlocked) Icons.Default.LockOpen else Icons.Default.Lock,
                             contentDescription = null,
-                            tint = if (isVaultUnlocked) StatusResolved else StatusUrgent,
+                            tint = if (isVaultUnlocked) colors.tagGreenInk else colors.tagRedInk,
                             modifier = Modifier.size(24.dp)
                         )
                         Spacer(modifier = Modifier.width(10.dp))
@@ -139,7 +144,7 @@ fun SecurityDialog(
                                 },
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
-                                color = if (isVaultUnlocked) VaultGreenDeep else AlertRedDeep
+                                color = if (isVaultUnlocked) colors.tagGreenInk else colors.tagRedInk
                             )
                             Text(
                                 text = if (isVaultUnlocked) {
@@ -148,7 +153,7 @@ fun SecurityDialog(
                                     "Ingrese su PIN para consultar actuaciones confidenciales."
                                 },
                                 fontSize = 11.sp,
-                                color = if (isVaultUnlocked) VaultGreenMid else AlertRedMid
+                                color = (if (isVaultUnlocked) colors.tagGreenInk else colors.tagRedInk).copy(alpha = 0.88f)
                             )
                         }
                     }
@@ -159,9 +164,10 @@ fun SecurityDialog(
                         Text(
                             text = "Desbloquear con PIN de Seguridad Judicial:",
                             fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            color = colors.heading
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             OutlinedTextField(
                                 value = pinInput,
@@ -174,6 +180,7 @@ fun SecurityDialog(
                                 placeholder = { Text("PIN (Demo: 1234)") },
                                 singleLine = true,
                                 isError = pinError,
+                                shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier
                                     .weight(1f)
                                     .testTag("vault_pin_input")
@@ -188,6 +195,7 @@ fun SecurityDialog(
                                         pinInput = ""
                                     }
                                 },
+                                shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier.testTag("vault_unlock_button")
                             ) {
                                 Text("Acceder")
@@ -197,15 +205,20 @@ fun SecurityDialog(
                             Text(
                                 text = "PIN incorrecto. Pruebe 1234",
                                 fontSize = 11.sp,
-                                color = StatusUrgent,
-                                modifier = Modifier.padding(top = 2.dp)
+                                color = colors.tagRedInk,
+                                modifier = Modifier.padding(top = 4.dp)
                             )
                         }
                     }
                 } else {
                     OutlinedButton(
                         onClick = onLockVault,
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = StatusUrgent),
+                        border = BorderStroke(1.dp, colors.tagRedInk.copy(alpha = 0.45f)),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = colors.tagRedBg,
+                            contentColor = colors.tagRedInk
+                        ),
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("vault_lock_button")
@@ -220,27 +233,33 @@ fun SecurityDialog(
                     text = "Autenticación Multifactor (MFA / 2FA)",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = colors.eyebrowGold
                 )
 
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                    shape = RoundedCornerShape(10.dp),
+                    color = colors.inputBg,
+                    border = BorderStroke(1.dp, colors.line),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.padding(10.dp)) {
+                    Column(modifier = Modifier.padding(12.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Token TOTP Dinámico (30s):", fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                            Text(
+                                text = "Token TOTP Dinámico (30s):",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = colors.muted
+                            )
                             Text(
                                 text = "${currentTotpCode.take(3)} ${currentTotpCode.takeLast(3)}",
                                 fontFamily = FontFamily.Monospace,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
+                                color = colors.heading
                             )
                         }
 
@@ -255,6 +274,7 @@ fun SecurityDialog(
                                 },
                                 placeholder = { Text("Código de 6 dígitos") },
                                 singleLine = true,
+                                shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier.weight(1f)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -266,7 +286,8 @@ fun SecurityDialog(
                                     } else {
                                         "Código inválido (use $currentTotpCode o 123456)"
                                     }
-                                }
+                                },
+                                shape = RoundedCornerShape(10.dp)
                             ) {
                                 Text("Validar")
                             }
@@ -278,7 +299,7 @@ fun SecurityDialog(
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (msg.contains("éxito")) StatusResolved else StatusUrgent,
-                                modifier = Modifier.padding(top = 4.dp)
+                                modifier = Modifier.padding(top = 6.dp)
                             )
                         }
                     }
@@ -287,7 +308,8 @@ fun SecurityDialog(
                 Text(
                     text = "Cumplimiento y Estándares de Seguridad:",
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    color = colors.heading
                 )
 
                 Text(
@@ -295,7 +317,7 @@ fun SecurityDialog(
                         "• Integridad de Datos: Checksum SHA-256 inviolable por cada actuación judicial.\n" +
                         "• Marco Normativo: Cumplimiento de la Ley N° 6534/20 'De Protección de Datos Personales Crediticios' y Habeas Data (Art. 135 Constitución de Paraguay).",
                     fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = colors.muted,
                     lineHeight = 16.sp
                 )
             }

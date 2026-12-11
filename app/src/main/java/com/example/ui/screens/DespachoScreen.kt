@@ -1,10 +1,12 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -35,27 +38,28 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -70,15 +74,23 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.model.CaseRecord
 import com.example.data.model.CaseStatus
 import com.example.data.model.DeadlineRecord
 import com.example.data.model.LegalField
 import com.example.data.model.PortalResource
 import com.example.data.model.UiState
-import com.example.ui.theme.AlertRedBg
+import com.example.ui.components.LexiaPageVisualBanner
+import com.example.ui.components.LexiaSectionHeader
+import com.example.ui.components.LexiaSurfaceCard
+import com.example.ui.components.LexiaTagPill
+import com.example.ui.components.LexiaTagTone
+import com.example.ui.theme.LexiaTheme
+import com.example.ui.theme.PlayfairDisplayFamily
 import com.example.ui.theme.StatusResolved
 import com.example.ui.theme.StatusUrgent
 import java.text.SimpleDateFormat
@@ -131,31 +143,46 @@ fun DespachoScreen(
     onOpenSecurity: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val colors = LexiaTheme.colors
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(colors.bg)
     ) {
         PrimaryTabRow(
             selectedTabIndex = selectedSubTab,
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = colors.topbar,
+            contentColor = colors.heading,
+            indicator = {
+                TabRowDefaults.PrimaryIndicator(
+                    modifier = Modifier.tabIndicatorOffset(selectedSubTab),
+                    color = colors.gold
+                )
+            },
+            divider = { HorizontalDivider(color = colors.line) }
         ) {
             Tab(
                 selected = selectedSubTab == 0,
                 onClick = { onSelectSubTab(0) },
-                text = { Text("Expedientes", maxLines = 1) },
+                selectedContentColor = colors.heading,
+                unselectedContentColor = colors.muted,
+                text = { Text("Expedientes", maxLines = 1, fontWeight = FontWeight.SemiBold) },
                 modifier = Modifier.testTag("despacho_subtab_cases")
             )
             Tab(
                 selected = selectedSubTab == 1,
                 onClick = { onSelectSubTab(1) },
-                text = { Text("Plazos", maxLines = 1) },
+                selectedContentColor = colors.heading,
+                unselectedContentColor = colors.muted,
+                text = { Text("Plazos", maxLines = 1, fontWeight = FontWeight.SemiBold) },
                 modifier = Modifier.testTag("despacho_subtab_deadlines")
             )
             Tab(
                 selected = selectedSubTab == 2,
                 onClick = { onSelectSubTab(2) },
-                text = { Text("Portales CSJ", maxLines = 1) },
+                selectedContentColor = colors.heading,
+                unselectedContentColor = colors.muted,
+                text = { Text("Portales CSJ", maxLines = 1, fontWeight = FontWeight.SemiBold) },
                 modifier = Modifier.testTag("despacho_subtab_csj")
             )
         }
@@ -167,7 +194,7 @@ fun DespachoScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator()
+                        CircularProgressIndicator(color = colors.gold)
                     }
                     is UiState.Error -> Box(
                         modifier = Modifier
@@ -203,7 +230,7 @@ fun DespachoScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator()
+                        CircularProgressIndicator(color = colors.gold)
                     }
                     is UiState.Error -> Box(
                         modifier = Modifier
@@ -231,6 +258,14 @@ fun DespachoScreen(
             }
         }
     }
+}
+
+private fun CaseStatus.toLexiaTagTone(): LexiaTagTone = when (this) {
+    CaseStatus.EN_TRAMITE -> LexiaTagTone.GOLD
+    CaseStatus.AUTOS_PARA_SENTENCIA -> LexiaTagTone.NEUTRAL
+    CaseStatus.APELACION -> LexiaTagTone.GOLD
+    CaseStatus.PLAZO_URGENTE -> LexiaTagTone.RED
+    CaseStatus.CONCLUIDO -> LexiaTagTone.GREEN
 }
 
 @Composable
@@ -261,6 +296,7 @@ private fun CasesBody(
     ) -> Unit,
     onDeleteCase: (CaseRecord) -> Unit
 ) {
+    val colors = LexiaTheme.colors
     val filteredCases = cases.filter { caseItem ->
         val matchesStatus = statusFilter == null || caseItem.status == statusFilter.name
         val matchesQuery = if (searchQuery.isBlank()) {
@@ -276,11 +312,12 @@ private fun CasesBody(
     }
 
     Scaffold(
+        containerColor = colors.bg,
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onOpenNewCaseDialog,
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
+                containerColor = colors.primaryBtnBg,
+                contentColor = colors.primaryBtnText,
                 modifier = Modifier.testTag("add_case_fab")
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Nuevo Expediente")
@@ -291,34 +328,43 @@ private fun CasesBody(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(MaterialTheme.colorScheme.background)
+                .background(colors.bg)
         ) {
             Surface(
-                tonalElevation = 2.dp,
-                color = MaterialTheme.colorScheme.surface,
+                color = colors.card,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = onSearchChanged,
-                        placeholder = { Text("Buscar expediente por carátula, parte, N°...") },
+                        placeholder = {
+                            Text("Buscar expediente por carátula, parte, N°...", color = colors.muted)
+                        },
                         leadingIcon = {
                             Icon(
                                 Icons.Default.Search,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
+                                tint = colors.eyebrowGold
                             )
                         },
                         trailingIcon = {
                             if (searchQuery.isNotBlank()) {
                                 IconButton(onClick = { onSearchChanged("") }) {
-                                    Icon(Icons.Default.Close, contentDescription = "Limpiar")
+                                    Icon(Icons.Default.Close, contentDescription = "Limpiar", tint = colors.muted)
                                 }
                             }
                         },
                         singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = colors.inputBg,
+                            unfocusedContainerColor = colors.inputBg,
+                            focusedBorderColor = colors.gold,
+                            unfocusedBorderColor = colors.inputBorder,
+                            focusedTextColor = colors.ink,
+                            unfocusedTextColor = colors.ink
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("case_search_input")
@@ -335,66 +381,98 @@ private fun CasesBody(
                         FilterChip(
                             selected = statusFilter == null,
                             onClick = { onStatusFilterSelected(null) },
-                            label = { Text("Todos (${cases.size})") },
+                            label = { Text("Todos (${cases.size})", fontWeight = FontWeight.SemiBold) },
+                            shape = RoundedCornerShape(8.dp),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = statusFilter == null,
+                                borderColor = colors.line,
+                                selectedBorderColor = colors.tabActiveBg
+                            ),
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                                containerColor = colors.softSurface,
+                                labelColor = colors.tabInactiveInk,
+                                selectedContainerColor = colors.tabActiveBg,
+                                selectedLabelColor = colors.tabActiveInk
                             )
                         )
                         CaseStatus.entries.forEach { status ->
                             val count = cases.count { it.status == status.name }
+                            val isSelected = statusFilter == status
+                            val chipBg = Color(status.colorHex)
+                            val chipFg = if (status == CaseStatus.EN_TRAMITE) Color(0xFF24221E) else Color.White
                             FilterChip(
-                                selected = statusFilter == status,
+                                selected = isSelected,
                                 onClick = {
-                                    onStatusFilterSelected(if (statusFilter == status) null else status)
+                                    onStatusFilterSelected(if (isSelected) null else status)
                                 },
-                                label = { Text("${status.label} ($count)") },
+                                label = { Text("${status.label} ($count)", fontWeight = FontWeight.SemiBold) },
+                                shape = RoundedCornerShape(8.dp),
+                                border = FilterChipDefaults.filterChipBorder(
+                                    enabled = true,
+                                    selected = isSelected,
+                                    borderColor = colors.line,
+                                    selectedBorderColor = chipBg
+                                ),
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = Color(status.colorHex),
-                                    selectedLabelColor = Color.White
+                                    containerColor = colors.softSurface,
+                                    labelColor = colors.tabInactiveInk,
+                                    selectedContainerColor = chipBg,
+                                    selectedLabelColor = chipFg
                                 )
                             )
                         }
                     }
                 }
             }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "${filteredCases.size} causas registradas",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.Shield,
-                        contentDescription = null,
-                        modifier = Modifier.size(14.dp),
-                        tint = StatusResolved
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "Sello SHA-256 & Cloud Sync",
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = StatusResolved
-                    )
-                }
-            }
+            HorizontalDivider(color = colors.line)
 
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(horizontal = 16.dp),
+                contentPadding = PaddingValues(vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                item {
+                    LexiaPageVisualBanner(
+                        imageRes = R.drawable.visual_expedientes_visor,
+                        eyebrow = "GESTIÓN DE CAUSAS",
+                        headline = "Expedientes Judiciales",
+                        subtitle = "Trazabilidad en juzgados con resguardo SHA-256",
+                        height = 134.dp
+                    )
+                }
+
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "${filteredCases.size} causas registradas",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = colors.heading
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.Shield,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp),
+                                tint = colors.tagGreenInk
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "Sello SHA-256 & Cloud Sync",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.tagGreenInk
+                            )
+                        }
+                    }
+                }
+
                 items(filteredCases, key = { it.id }) { caseItem ->
                     CaseCard(
                         caseRecord = caseItem,
@@ -432,13 +510,11 @@ fun CaseCard(
     caseRecord: CaseRecord,
     onClick: () -> Unit
 ) {
+    val colors = LexiaTheme.colors
     val statusEnum = CaseStatus.fromName(caseRecord.status)
 
-    Card(
+    LexiaSurfaceCard(
         onClick = onClick,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(14.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("case_card_${caseRecord.id}")
@@ -453,31 +529,23 @@ fun CaseCard(
                     text = caseRecord.caseNumber,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.primary
+                    color = colors.eyebrowGold
                 )
-
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = Color(statusEnum.colorHex).copy(alpha = 0.15f)
-                ) {
-                    Text(
-                        text = statusEnum.label,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(statusEnum.colorHex),
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                    )
-                }
+                LexiaTagPill(
+                    text = statusEnum.label,
+                    tone = statusEnum.toLexiaTagTone()
+                )
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             Text(
                 text = caseRecord.title,
-                fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurface,
-                lineHeight = 19.sp
+                fontFamily = PlayfairDisplayFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp,
+                color = colors.heading,
+                lineHeight = 20.sp
             )
 
             Spacer(modifier = Modifier.height(6.dp))
@@ -487,13 +555,13 @@ fun CaseCard(
                     imageVector = Icons.Default.Gavel,
                     contentDescription = null,
                     modifier = Modifier.size(13.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = colors.muted
                 )
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(5.dp))
                 Text(
                     text = "${caseRecord.court} (${caseRecord.secretary})",
                     fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = colors.muted
                 )
             }
 
@@ -504,13 +572,13 @@ fun CaseCard(
                     imageVector = Icons.Default.Person,
                     contentDescription = null,
                     modifier = Modifier.size(13.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = colors.muted
                 )
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(5.dp))
                 Text(
                     text = "${caseRecord.clientName} vs. ${caseRecord.counterpartyName}",
                     fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = colors.muted,
                     maxLines = 1
                 )
             }
@@ -520,9 +588,9 @@ fun CaseCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(colors.softSurface)
+                    .padding(horizontal = 9.dp, vertical = 5.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -531,14 +599,14 @@ fun CaseCard(
                         imageVector = Icons.Default.Lock,
                         contentDescription = null,
                         modifier = Modifier.size(11.dp),
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = colors.eyebrowGold
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = "SHA-256: ${caseRecord.encryptionHash.take(12)}...",
                         fontFamily = FontFamily.Monospace,
                         fontSize = 10.sp,
-                        color = MaterialTheme.colorScheme.primary
+                        color = colors.ink
                     )
                 }
 
@@ -546,7 +614,7 @@ fun CaseCard(
                     text = "${caseRecord.documentsCount} docs",
                     fontSize = 10.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = colors.muted
                 )
             }
         }
@@ -561,11 +629,13 @@ fun CaseDetailDialog(
     onDismiss: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val colors = LexiaTheme.colors
     val statusEnum = CaseStatus.fromName(caseRecord.status)
     val fieldEnum = LegalField.fromName(caseRecord.legalField)
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = colors.card,
         title = {
             Column {
                 Row(
@@ -576,17 +646,19 @@ fun CaseDetailDialog(
                     Text(
                         text = caseRecord.caseNumber,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontSize = 16.sp
+                        color = colors.eyebrowGold,
+                        fontSize = 14.sp
                     )
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = "Cerrar")
+                        Icon(Icons.Default.Close, contentDescription = "Cerrar", tint = colors.muted)
                     }
                 }
                 Text(
                     text = caseRecord.title,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp
+                    fontFamily = PlayfairDisplayFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 17.sp,
+                    color = colors.heading
                 )
             }
         },
@@ -610,12 +682,13 @@ fun CaseDetailDialog(
                     text = "Notas y Observaciones de Secretaría:",
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.primary
+                    color = colors.eyebrowGold
                 )
                 if (!isVaultUnlocked) {
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = AlertRedBg,
+                        shape = RoundedCornerShape(10.dp),
+                        color = colors.tagRedBg,
+                        border = BorderStroke(1.dp, colors.tagRedInk.copy(alpha = 0.35f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -625,23 +698,28 @@ fun CaseDetailDialog(
                             Text(
                                 text = "Bóveda judicial bloqueada. Desbloquea con PIN (demo: 1234) para leer notas confidenciales y sellos SHA-256.",
                                 fontSize = 12.sp,
-                                color = StatusUrgent
+                                color = colors.tagRedInk
                             )
-                            TextButton(onClick = onOpenSecurity) {
-                                Text("Desbloquear bóveda ahora")
+                            TextButton(
+                                onClick = onOpenSecurity,
+                                colors = ButtonDefaults.textButtonColors(contentColor = colors.tagRedInk)
+                            ) {
+                                Text("Desbloquear bóveda ahora", fontWeight = FontWeight.Bold)
                             }
                         }
                     }
                 } else {
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        shape = RoundedCornerShape(10.dp),
+                        color = colors.softSurface,
+                        border = BorderStroke(1.dp, colors.line),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
                             text = caseRecord.notes.ifBlank { "Sin notas registradas." },
                             fontSize = 12.sp,
-                            modifier = Modifier.padding(8.dp)
+                            color = colors.ink,
+                            modifier = Modifier.padding(10.dp)
                         )
                     }
 
@@ -650,24 +728,26 @@ fun CaseDetailDialog(
                         text = "Bóveda Criptográfica (E2EE):",
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.primary
+                        color = colors.eyebrowGold
                     )
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
+                        shape = RoundedCornerShape(10.dp),
+                        color = colors.calloutBg,
+                        border = BorderStroke(1.dp, colors.line),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(modifier = Modifier.padding(8.dp)) {
+                        Column(modifier = Modifier.padding(10.dp)) {
                             Text(
                                 text = "Algoritmo: AES-256 GCM / SHA-256",
                                 fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.SemiBold,
+                                color = colors.calloutInk
                             )
                             Text(
                                 text = "Hash SHA-256: ${caseRecord.encryptionHash}",
                                 fontSize = 10.sp,
                                 fontFamily = FontFamily.Monospace,
-                                color = MaterialTheme.colorScheme.primary
+                                color = colors.ink
                             )
                         }
                     }
@@ -675,14 +755,23 @@ fun CaseDetailDialog(
             }
         },
         confirmButton = {
-            Button(onClick = onDismiss) {
+            Button(
+                onClick = onDismiss,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.primaryBtnBg,
+                    contentColor = colors.primaryBtnText
+                ),
+                shape = RoundedCornerShape(10.dp)
+            ) {
                 Text("Cerrar")
             }
         },
         dismissButton = {
             OutlinedButton(
                 onClick = onDelete,
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = StatusUrgent)
+                border = BorderStroke(1.dp, colors.tagRedInk.copy(alpha = 0.55f)),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.tagRedInk),
+                shape = RoundedCornerShape(10.dp)
             ) {
                 Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
@@ -694,6 +783,7 @@ fun CaseDetailDialog(
 
 @Composable
 private fun CaseDetailRow(label: String, value: String) {
+    val colors = LexiaTheme.colors
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween
@@ -701,13 +791,14 @@ private fun CaseDetailRow(label: String, value: String) {
         Text(
             text = label,
             fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = colors.muted,
             modifier = Modifier.padding(end = 8.dp)
         )
         Text(
             text = value,
             fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.SemiBold,
+            color = colors.ink
         )
     }
 }
@@ -729,6 +820,7 @@ fun NewCaseDialog(
         notes: String
     ) -> Unit
 ) {
+    val colors = LexiaTheme.colors
     var caseNumber by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
     var court by remember { mutableStateOf("Juzgado Civil y Comercial del 3er Turno") }
@@ -745,11 +837,14 @@ fun NewCaseDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = colors.card,
         title = {
             Text(
                 text = "Registrar Nuevo Expediente",
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp
+                fontFamily = PlayfairDisplayFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 19.sp,
+                color = colors.heading
             )
         },
         text = {
@@ -900,6 +995,11 @@ fun NewCaseDialog(
                     }
                 },
                 enabled = title.isNotBlank() && client.isNotBlank(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.primaryBtnBg,
+                    contentColor = colors.primaryBtnText
+                ),
+                shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.testTag("save_new_case_button")
             ) {
                 Text("Guardar Expediente")
@@ -907,7 +1007,7 @@ fun NewCaseDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar")
+                Text("Cancelar", color = colors.muted)
             }
         }
     )
@@ -929,141 +1029,142 @@ private fun CalendarBody(
     onToggleDeadline: (DeadlineRecord) -> Unit,
     onDeleteDeadline: (DeadlineRecord) -> Unit
 ) {
+    val colors = LexiaTheme.colors
     val pendingDeadlines = deadlines.filter { !it.completed }
     val completedDeadlines = deadlines.filter { it.completed }
     val urgentDeadlines = pendingDeadlines.filter { it.businessDaysRemaining <= 3 }
 
     Scaffold(
+        containerColor = colors.bg,
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onOpenNewDeadlineDialog,
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
+                containerColor = colors.primaryBtnBg,
+                contentColor = colors.primaryBtnText,
                 modifier = Modifier.testTag("add_deadline_fab")
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Agendar Plazo")
             }
         }
     ) { innerPadding ->
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(MaterialTheme.colorScheme.background)
+                .background(colors.bg)
+                .padding(horizontal = 16.dp),
+            contentPadding = PaddingValues(vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Surface(
-                tonalElevation = 2.dp,
-                color = MaterialTheme.colorScheme.surface,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.CalendarToday,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
+            item {
+                LexiaPageVisualBanner(
+                    imageRes = R.drawable.visual_plazos_procesales,
+                    eyebrow = "ART. 145 DEL C.P.C. PARAGUAYO",
+                    headline = "Agenda de Plazos Procesales",
+                    subtitle = "Cómputo en días hábiles judiciales (excluye fines de semana)",
+                    height = 140.dp
+                )
+            }
+
+            item {
+                LexiaSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(colors.metricIconBg),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.CalendarToday,
+                                contentDescription = null,
+                                tint = colors.eyebrowGold,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = "Agenda de Plazos Procesales",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 17.sp,
-                            color = MaterialTheme.colorScheme.onSurface
+                            text = "Cómputo en Días Hábiles Judiciales conforme al Art. 145 del C.P.C. Paraguayo (excluye sábados, domingos, feriados y asuetos de la CSJ).",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.muted,
+                            lineHeight = 17.sp
                         )
                     }
-                    Text(
-                        text = "Cómputo en Días Hábiles Judiciales conforme al Art. 145 del C.P.C. Paraguayo (excluye sábados, domingos, feriados y asuetos de la CSJ).",
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 4.dp),
-                        lineHeight = 16.sp
-                    )
                 }
             }
 
             if (urgentDeadlines.isNotEmpty()) {
-                Surface(
-                    color = StatusUrgent.copy(alpha = 0.12f),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                item {
+                    Surface(
+                        color = colors.tagRedBg,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, colors.tagRedInk.copy(alpha = 0.4f)),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Warning,
-                            contentDescription = null,
-                            tint = StatusUrgent,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column {
-                            Text(
-                                text = "¡Alerta de Términos Críticos!",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
-                                color = StatusUrgent
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = colors.tagRedInk,
+                                modifier = Modifier.size(22.dp)
                             )
-                            Text(
-                                text = "Tiene ${urgentDeadlines.size} plazo(s) fatales que vencen en 3 días hábiles o menos.",
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column {
+                                Text(
+                                    text = "¡Alerta de Términos Críticos!",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    color = colors.tagRedInk
+                                )
+                                Text(
+                                    text = "Tiene ${urgentDeadlines.size} plazo(s) fatales que vencen en 3 días hábiles o menos.",
+                                    fontSize = 11.sp,
+                                    color = colors.ink
+                                )
+                            }
                         }
                     }
                 }
             }
 
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+            item {
+                LexiaSectionHeader(
+                    title = "Plazos Activos (${pendingDeadlines.size})",
+                    subtitleRight = "${urgentDeadlines.size} urgentes"
+                )
+            }
+
+            items(pendingDeadlines, key = { it.id }) { deadline ->
+                DeadlineCard(
+                    deadline = deadline,
+                    onToggle = { onToggleDeadline(deadline) },
+                    onDelete = { onDeleteDeadline(deadline) }
+                )
+            }
+
+            if (completedDeadlines.isNotEmpty()) {
                 item {
-                    Text(
-                        text = "Plazos Activos (${pendingDeadlines.size})",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(top = 8.dp)
-                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    LexiaSectionHeader(title = "Plazos Cumplidos (${completedDeadlines.size})")
                 }
 
-                items(pendingDeadlines, key = { it.id }) { deadline ->
+                items(completedDeadlines, key = { it.id }) { deadline ->
                     DeadlineCard(
                         deadline = deadline,
                         onToggle = { onToggleDeadline(deadline) },
                         onDelete = { onDeleteDeadline(deadline) }
                     )
                 }
-
-                if (completedDeadlines.isNotEmpty()) {
-                    item {
-                        Text(
-                            text = "Plazos Cumplidos (${completedDeadlines.size})",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 16.dp)
-                        )
-                    }
-
-                    items(completedDeadlines, key = { it.id }) { deadline ->
-                        DeadlineCard(
-                            deadline = deadline,
-                            onToggle = { onToggleDeadline(deadline) },
-                            onDelete = { onDeleteDeadline(deadline) }
-                        )
-                    }
-                }
-
-                item { Spacer(modifier = Modifier.height(76.dp)) }
             }
+
+            item { Spacer(modifier = Modifier.height(76.dp)) }
         }
     }
 
@@ -1081,21 +1182,22 @@ fun DeadlineCard(
     onToggle: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val colors = LexiaTheme.colors
     val isUrgent = !deadline.completed && deadline.businessDaysRemaining <= 3
     val dateStr = remember(deadline.dueDateMillis) {
         SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date(deadline.dueDateMillis))
     }
 
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = when {
-                deadline.completed -> MaterialTheme.colorScheme.surface.copy(alpha = 0.6f)
-                isUrgent -> AlertRedBg
-                else -> MaterialTheme.colorScheme.surface
-            }
-        ),
-        shape = RoundedCornerShape(12.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (deadline.completed) 0.dp else 2.dp),
+    LexiaSurfaceCard(
+        containerColor = when {
+            deadline.completed -> colors.card.copy(alpha = 0.65f)
+            isUrgent -> colors.tagRedBg
+            else -> colors.card
+        },
+        borderColor = when {
+            isUrgent -> colors.tagRedInk.copy(alpha = 0.45f)
+            else -> colors.line
+        },
         modifier = Modifier
             .fillMaxWidth()
             .testTag("deadline_card_${deadline.id}")
@@ -1116,8 +1218,8 @@ fun DeadlineCard(
                     contentDescription = "Marcar Cumplido",
                     tint = when {
                         deadline.completed -> StatusResolved
-                        isUrgent -> StatusUrgent
-                        else -> MaterialTheme.colorScheme.primary
+                        isUrgent -> colors.tagRedInk
+                        else -> colors.eyebrowGold
                     }
                 )
             }
@@ -1134,64 +1236,51 @@ fun DeadlineCard(
                         text = deadline.title,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
-                        color = if (deadline.completed) {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        } else if (isUrgent) {
-                            Color(0xFF111827)
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        },
+                        color = if (deadline.completed) colors.muted else colors.heading,
                         modifier = Modifier.weight(1f)
                     )
 
                     if (!deadline.completed) {
                         Spacer(modifier = Modifier.width(6.dp))
-                        Surface(
-                            shape = RoundedCornerShape(4.dp),
-                            color = if (isUrgent) StatusUrgent else MaterialTheme.colorScheme.primaryContainer
-                        ) {
-                            Text(
-                                text = "${deadline.businessDaysRemaining} días hábiles",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isUrgent) Color.White else MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
+                        LexiaTagPill(
+                            text = "${deadline.businessDaysRemaining} días hábiles",
+                            tone = if (isUrgent) LexiaTagTone.RED else LexiaTagTone.GOLD
+                        )
                     }
                 }
 
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "Causa: ${deadline.caseTitle}",
                     fontSize = 11.sp,
-                    color = if (isUrgent) Color(0xFF1E3E62) else MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Medium
+                    color = if (isUrgent) colors.tagRedInk else colors.eyebrowGold,
+                    fontWeight = FontWeight.SemiBold
                 )
 
                 if (deadline.description.isNotBlank()) {
                     Text(
                         text = deadline.description,
                         fontSize = 11.sp,
-                        color = if (isUrgent) Color(0xFF475569) else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = colors.muted,
                         modifier = Modifier.padding(top = 2.dp)
                     )
                 }
 
                 Row(
-                    modifier = Modifier.padding(top = 4.dp),
+                    modifier = Modifier.padding(top = 5.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
                         imageVector = Icons.Default.Alarm,
                         contentDescription = null,
                         modifier = Modifier.size(12.dp),
-                        tint = if (isUrgent) StatusUrgent else MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = if (isUrgent) colors.tagRedInk else colors.muted
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = "Vence: $dateStr • ${if (deadline.fatal) "Plazo Perentorio (Fatal)" else "Plazo Ordinario"}",
                         fontSize = 10.sp,
-                        color = if (isUrgent) StatusUrgent else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (isUrgent) colors.tagRedInk else colors.muted,
                         fontWeight = if (isUrgent) FontWeight.Bold else FontWeight.Normal
                     )
                 }
@@ -1201,7 +1290,7 @@ fun DeadlineCard(
                 Icon(
                     imageVector = Icons.Default.Delete,
                     contentDescription = "Eliminar plazo",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                    tint = colors.muted,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -1220,19 +1309,26 @@ fun NewDeadlineDialog(
         isFatal: Boolean
     ) -> Unit
 ) {
+    val colors = LexiaTheme.colors
     var caseTitle by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var businessDaysText by remember { mutableStateOf("5") }
     var isFatal by remember { mutableStateOf(true) }
 
+    val parsedDays = businessDaysText.toIntOrNull()
+    val isDaysValid = parsedDays != null && parsedDays in 1..3650
+
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = colors.card,
         title = {
             Text(
                 text = "Agendar Plazo Judicial (C.P.C.)",
-                fontWeight = FontWeight.Bold,
-                fontSize = 17.sp
+                fontFamily = PlayfairDisplayFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 18.sp,
+                color = colors.heading
             )
         },
         text = {
@@ -1263,8 +1359,13 @@ fun NewDeadlineDialog(
 
                 OutlinedTextField(
                     value = businessDaysText,
-                    onValueChange = { businessDaysText = it },
+                    onValueChange = { raw -> businessDaysText = raw.filter { it.isDigit() }.take(4) },
                     label = { Text("Días Hábiles Judiciales *") },
+                    isError = !isDaysValid && businessDaysText.isNotEmpty(),
+                    supportingText = if (!isDaysValid) {
+                        { Text("Ingresa un número entero entre 1 y 3650 días.") }
+                    } else null,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1282,11 +1383,16 @@ fun NewDeadlineDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Plazo Fatal / Perentorio", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text(
+                            "Plazo Fatal / Perentorio",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            color = colors.heading
+                        )
                         Text(
                             "Caduca de pleno derecho (Art. 145 CPC)",
                             fontSize = 10.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = colors.muted
                         )
                     }
                     Switch(checked = isFatal, onCheckedChange = { isFatal = it })
@@ -1296,12 +1402,17 @@ fun NewDeadlineDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    val days = businessDaysText.toIntOrNull() ?: 5
+                    val days = (parsedDays ?: 5).coerceIn(1, 3650)
                     if (title.isNotBlank()) {
                         onConfirm(caseTitle, title, description, days, isFatal)
                     }
                 },
-                enabled = title.isNotBlank(),
+                enabled = title.isNotBlank() && isDaysValid,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.primaryBtnBg,
+                    contentColor = colors.primaryBtnText
+                ),
+                shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.testTag("save_new_deadline_button")
             ) {
                 Text("Agendar")
@@ -1309,7 +1420,7 @@ fun NewDeadlineDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar")
+                Text("Cancelar", color = colors.muted)
             }
         }
     )
